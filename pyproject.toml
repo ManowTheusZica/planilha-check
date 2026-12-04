@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "planilha-check"
+version = "0.1.0"
+description = "Valide CSV e XLSX por esquema, com mensagens em portugues e relatorio HTML"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "Matheus Mendes" }]
+keywords = ["csv", "xlsx", "validacao", "dados", "brasil", "excel", "schema"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Office/Business :: Financial :: Spreadsheet",
+    "Natural Language :: Portuguese (Brazilian)",
+]
+dependencies = []
+
+[project.optional-dependencies]
+xlsx = ["openpyxl>=3.0"]
+yaml = ["PyYAML>=6.0"]
+dev = ["pytest>=7.0", "openpyxl>=3.0", "PyYAML>=6.0"]
+
+[project.scripts]
+planilha-check = "planilha_check.cli:principal"
+
+[project.urls]
+Homepage = "https://github.com/ManowTheusZica/planilha-check"
+
+[tool.setuptools.packages.find]
+include = ["planilha_check*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

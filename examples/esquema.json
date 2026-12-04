@@ -1,0 +1,13 @@
+{
+  "nome": "cadastro de clientes",
+  "permitir_colunas_extras": true,
+  "colunas": [
+    {"nome": "nome", "tipo": "texto", "obrigatorio": true, "min_len": 3, "max_len": 80},
+    {"nome": "cpf", "tipo": "cpf", "obrigatorio": true, "unico": true},
+    {"nome": "nascimento", "tipo": "data", "obrigatorio": true},
+    {"nome": "salario", "tipo": "moeda", "minimo": 0},
+    {"nome": "uf", "tipo": "uf", "obrigatorio": true},
+    {"nome": "email", "tipo": "email", "obrigatorio": true},
+    {"nome": "status", "tipo": "texto", "obrigatorio": true, "opcoes": ["ativo", "inativo"]}
+  ]
+}
