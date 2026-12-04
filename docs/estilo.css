@@ -93,7 +93,8 @@ h1 em{font-style:italic;color:var(--verde)}
 .hero .acoes-hero{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:44px}
 .stats{display:flex;flex-wrap:wrap;gap:34px;border-top:1px solid var(--linha);padding-top:22px}
 .stat .n{font-family:var(--serif);font-size:30px;line-height:1;letter-spacing:-.02em}
-.stat .r{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--fraco);margin-top:6px}
+.stat .r{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--tinta-2);opacity:.86;margin-top:7px}
 
 /* ---------- botões ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:10px;
@@ -499,8 +500,8 @@ section{padding-top:64px}
 
 /* legenda sob o preview */
 .hero-visual{display:flex;flex-direction:column;gap:13px}
-.pv-legenda{margin:0;text-align:right;font:10px var(--mono);letter-spacing:.1em;
-  text-transform:uppercase;color:var(--fraco)}
+.pv-legenda{margin:2px 0 0;text-align:right;font:10px var(--mono);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--tinta-2);opacity:.8}
 .pv-legenda::before{content:"↳ "}
 [data-tema="escuro"] .preview-barras span,
 [data-tema="escuro"] .preview-linhas span{color:var(--tinta)}
