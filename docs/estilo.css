@@ -490,10 +490,12 @@ section{padding-top:64px}
   .preview-barras i::before{animation:none;width:var(--w)}
 }
 
-/* etiqueta flutuante no preview */
-.pv-hint{position:absolute;top:-11px;left:18px;z-index:2;
-  font:9px var(--mono);letter-spacing:.14em;text-transform:uppercase;
-  background:var(--tinta);color:var(--papel);padding:5px 10px;border-radius:5px;
-  box-shadow:0 6px 16px -8px rgba(0,0,0,.5)}
-[data-tema="escuro"] .pv-hint{background:var(--verde);color:#08120c}
-@media(max-width:640px){.pv-hint{display:none}}
+/* legenda sob o preview */
+.hero-visual{display:flex;flex-direction:column;gap:13px}
+.pv-legenda{margin:0;text-align:right;font:10px var(--mono);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--fraco)}
+.pv-legenda::before{content:"↳ "}
+[data-tema="escuro"] .preview-barras span,
+[data-tema="escuro"] .preview-linhas span{color:var(--tinta)}
+[data-tema="escuro"] .preview-linhas em{color:var(--fraco)}
+.pv-erro{font-weight:600}
