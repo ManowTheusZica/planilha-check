@@ -40,7 +40,8 @@ const MODELO_PEDIDOS = {
   ]
 };
 
-const PACOTE = ["__init__.py", "valores.py", "esquema.py", "leitores.py", "validacao.py", "relatorio.py"];
+const PACOTE = ["__init__.py", "valores.py", "esquema.py", "leitores.py", "validacao.py",
+  "relatorio.py", "detector.py", "comparador.py"];
 const PAGINA = 300;
 
 let pyodide = null;
