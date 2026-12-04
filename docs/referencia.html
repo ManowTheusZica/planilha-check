@@ -11,17 +11,20 @@
 <link rel="stylesheet" href="estilo.css?v=8">
 <style>
   .doc{padding:56px 0 70px}
-  .doc h1{font-family:var(--serif);font-size:clamp(36px,5vw,56px);line-height:1;margin:14px 0 12px}
+  .doc h1{font-family:var(--serif);font-size:clamp(36px,5vw,56px);line-height:1;margin:14px 0 12px;
+    max-width:16ch;text-wrap:balance}
   .doc h2{font-family:var(--serif);font-weight:400;font-size:30px;margin:52px 0 6px;letter-spacing:-.02em}
   .doc h2:first-of-type{margin-top:34px}
   .doc p.intro{color:var(--fraco);max-width:60ch;margin:0 0 18px;font-size:14.5px}
   .doc table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0 8px;
     border:1px solid var(--linha);border-radius:10px;overflow:hidden}
   .doc thead th{background:var(--papel-2);text-align:left;font:10px/1.4 var(--mono);
-    letter-spacing:.12em;text-transform:uppercase;color:var(--fraco);padding:10px 12px;
-    border-bottom:1px solid var(--linha)}
+    letter-spacing:.1em;text-transform:uppercase;color:var(--tinta-2);padding:11px 12px;
+    border-bottom:1px solid var(--linha-forte)}
   .doc td{padding:10px 12px;border-bottom:1px solid var(--linha);vertical-align:top;color:var(--tinta-2)}
   .doc tr:last-child td{border-bottom:0}
+  .doc tbody tr:nth-child(even){background:color-mix(in srgb, var(--verde-claro) 45%, transparent)}
+  .doc tbody tr:hover{background:color-mix(in srgb, var(--verde-claro) 80%, transparent)}
   .doc code{font-family:var(--mono);font-size:12px;background:var(--verde-claro);
     color:var(--verde);padding:2px 5px;border-radius:4px}
   .doc td:first-child{white-space:nowrap;color:var(--tinta)}
