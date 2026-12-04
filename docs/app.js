@@ -365,7 +365,7 @@ async function validar() {
     $("info").innerHTML = '<span class="etiqueta">arquivo <b>' + escapar(arquivo.nome) +
       "</b></span>" + '<span class="etiqueta"><b>' + (arquivo.bytes.length / 1024).toFixed(1) +
       "</b> KB</span>" + '<span class="etiqueta">' + escapar(detectado) + "</span>";
-    estado("concluído — " + ultimoResultado.total_linhas + " linha(s) lidas, sem instalar nada.");
+    estado("concluído — " + pluralJS(ultimoResultado.total_linhas, "linha lida", "linhas lidas") + ", sem instalar nada.");
   } catch (erro) {
     estado("erro: " + erro.message, true);
     console.error(erro);
@@ -388,7 +388,7 @@ function desenhar(dados) {
     : dados.total_erros + (dados.total_erros === 1 ? " erro encontrado" : " erros encontrados");
   $("sub-veredito").textContent = dados.aprovado
     ? "Todas as " + dados.total_linhas + " linhas atendem ao esquema."
-    : dados.linhas_com_erro + " de " + dados.total_linhas + " linha(s) com problema.";
+    : dados.linhas_com_erro + " de " + pluralJS(dados.total_linhas, "linha", "linhas") + " com problema.";
 
   var cartoes = [
     ["linhas", dados.total_linhas, ""],
@@ -467,6 +467,10 @@ function desenharTabela() {
   } else {
     botao.style.display = "none";
   }
+}
+
+function pluralJS(n, singular, plural) {
+  return n + " " + (n === 1 ? singular : plural);
 }
 
 function preencherChaves(dados) {
@@ -548,7 +552,7 @@ function desenharDiff(dados) {
   $("dif-sinal").textContent = semMudancas ? "✓" : "!";
   $("dif-titulo").textContent = semMudancas ? "Nenhuma diferença"
     : dados.mudancas.length + (dados.mudancas.length === 1 ? " mudança" : " mudanças");
-  $("dif-sub").textContent = dados.linhas_antigas + " linha(s) antes, " +
+  $("dif-sub").textContent = pluralJS(dados.linhas_antigas, "linha", "linhas") + " antes, " +
     dados.linhas_novas + " depois" +
     (dados.coluna_chave ? " · chave: " + dados.coluna_chave : " · comparação por posição");
 
