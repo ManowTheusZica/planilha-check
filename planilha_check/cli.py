@@ -7,7 +7,7 @@ import json
 import sys
 
 from . import esquema as esquema_mod
-from . import leitores, relatorio, validacao
+from . import comparador, detector, leitores, relatorio, validacao
 
 DESCRICAO = """Valida CSV ou XLSX contra um esquema e explica cada problema em portugues.
 
@@ -32,6 +32,13 @@ def montar_parser():
                         help="validar todas as abas do .xlsx, uma secao por aba")
     parser.add_argument("--listar-abas", action="store_true",
                         help="mostrar as abas do .xlsx e sair")
+    parser.add_argument("--sugerir-esquema", action="store_true",
+                        help="olhar o arquivo e imprimir um esquema sugerido (JSON)")
+    parser.add_argument("--saida-esquema", dest="saida_esquema",
+                        help="salvar o esquema sugerido neste arquivo")
+    parser.add_argument("--comparar", metavar="ARQUIVO_ANTIGO",
+                        help="comparar o arquivo com uma versao anterior")
+    parser.add_argument("--chave", help="coluna que identifica a linha na comparacao")
     parser.add_argument("--max-erros", type=int, default=10,
                         help="quantas ocorrencias mostrar no terminal (padrao: 10)")
     parser.add_argument("--silencioso", "-q", action="store_true",
@@ -53,20 +60,64 @@ def principal(argv=None):
             print("erro ao ler: %s" % erro, file=sys.stderr)
             return 2
 
-    if not args.schema:
-        parser.error("informe o esquema com --schema (ou use --listar-abas)")
+    if not args.schema and not (args.sugerir_esquema or args.comparar):
+        parser.error("informe o esquema com --schema "
+                     "(ou use --listar-abas, --sugerir-esquema, --comparar)")
 
-    try:
-        esquema = esquema_mod.carregar(args.schema)
-    except esquema_mod.ErroEsquema as erro:
-        print("erro no esquema: %s" % erro, file=sys.stderr)
-        return 2
+    esquema = None
+    if args.schema:
+        try:
+            esquema = esquema_mod.carregar(args.schema)
+        except esquema_mod.ErroEsquema as erro:
+            print("erro no esquema: %s" % erro, file=sys.stderr)
+            return 2
 
     try:
         lido = leitores.ler(args.arquivo, aba=args.aba, todas_abas=args.todas_abas)
     except leitores.ErroLeitura as erro:
         print("erro ao ler: %s" % erro, file=sys.stderr)
         return 2
+
+    if args.sugerir_esquema:
+        tabela = lido[0][1] if isinstance(lido, list) else lido
+        sugerido, detalhes = detector.sugerir_esquema(tabela)
+        texto = json.dumps(sugerido, ensure_ascii=False, indent=2)
+        if args.saida_esquema:
+            with open(args.saida_esquema, "w", encoding="utf-8") as arquivo:
+                arquivo.write(texto + "\n")
+            if not args.silencioso:
+                print("esquema sugerido salvo em: %s" % args.saida_esquema)
+        if not args.silencioso:
+            print(texto)
+            print("")
+            print("confianca por coluna:")
+            print(detector.relatorio_sugestao(detalhes))
+        return 0
+
+    if args.comparar:
+        try:
+            antiga = leitores.ler(args.comparar, aba=args.aba)
+        except leitores.ErroLeitura as erro:
+            print("erro ao ler a versao antiga: %s" % erro, file=sys.stderr)
+            return 2
+        nova = lido[0][1] if isinstance(lido, list) else lido
+        try:
+            resultado_diff = comparador.comparar(antiga, nova, args.chave)
+        except ValueError as erro:
+            print("erro na comparacao: %s" % erro, file=sys.stderr)
+            return 2
+        if not args.silencioso:
+            print(comparador.resumo_texto(resultado_diff, limite=max(1, args.max_erros)))
+        if args.html:
+            caminho = relatorio.gerar_html_comparacao(resultado_diff, args.html)
+            if not args.silencioso:
+                print("relatorio html: %s" % caminho)
+        if args.json_saida:
+            with open(args.json_saida, "w", encoding="utf-8") as arquivo:
+                json.dump(resultado_diff, arquivo, ensure_ascii=False, indent=2)
+            if not args.silencioso:
+                print("resultado json: %s" % args.json_saida)
+        return 0
 
     if isinstance(lido, list):
         resultados = [validacao.validar(tabela, esquema) for _, tabela in lido]

@@ -7,7 +7,8 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ORIGEM = os.path.join(RAIZ, "planilha_check")
 DESTINO = os.path.join(RAIZ, "docs", "pkg")
 
-MODULOS = ["__init__.py", "valores.py", "esquema.py", "leitores.py", "validacao.py", "relatorio.py"]
+MODULOS = ["__init__.py", "valores.py", "esquema.py", "leitores.py", "validacao.py",
+           "relatorio.py", "detector.py", "comparador.py"]
 
 
 def test_copias_do_site_estao_sincronizadas():
@@ -29,5 +30,5 @@ def test_copias_do_site_estao_sincronizadas():
 
 
 def test_site_tem_os_arquivos_minimos():
-    for nome in ("index.html", "app.js", "estilo.css", ".nojekyll"):
+    for nome in ("index.html", "app.js", "estilo.css", "referencia.html", ".nojekyll"):
         assert os.path.exists(os.path.join(RAIZ, "docs", nome)), "falta docs/" + nome

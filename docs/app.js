@@ -50,6 +50,8 @@ let ultimoHtml = null;
 let modeloAtual = MODELO;
 let colunasForm = MODELO.colunas.map(function (c) { return Object.assign({}, c); });
 let visiveis = PAGINA;
+let modoAtual = "validar";
+let arquivoAntigo = null;
 
 function $(id) { return document.getElementById(id); }
 
@@ -226,7 +228,19 @@ async function iniciar() {
       "    resultado = validacao.validar(tabela, carregado)",
       "    relatorio.gerar_html(resultado, '/tmp/relatorio.html')",
       "    with open('/tmp/relatorio.html', 'r', encoding='utf-8') as f:",
-      "        return f.read()"
+      "        return f.read()",
+      "",
+      "def _sugerir(caminho, aba=None):",
+      "    from planilha_check import detector",
+      "    tabela = leitores.ler(caminho, aba=aba)",
+      "    sugerido, detalhes = detector.sugerir_esquema(tabela)",
+      "    return json.dumps({'esquema': sugerido, 'detalhes': detalhes}, ensure_ascii=False)",
+      "",
+      "def _comparar(antigo, novo, chave=None):",
+      "    from planilha_check import comparador",
+      "    antes = leitores.ler(antigo)",
+      "    depois = leitores.ler(novo)",
+      "    return json.dumps(comparador.comparar(antes, depois, chave or None), ensure_ascii=False)"
     ].join("\n"));
 
     var segundos = ((performance.now() - inicio) / 1000).toFixed(1);
@@ -280,10 +294,11 @@ function prepararAbas(nome, bytes) {
   }
 }
 
-function tratarSolta(elemento) {
-  elemento.addEventListener("click", function () { $("campo").click(); });
+function tratarSolta(elemento, alvo) {
+  var campoId = alvo === "antigo" ? "campo-antigo" : "campo";
+  elemento.addEventListener("click", function () { $(campoId).click(); });
   elemento.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("campo").click(); }
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $(campoId).click(); }
   });
   ["dragenter", "dragover"].forEach(function (tipo) {
     elemento.addEventListener(tipo, function (e) { e.preventDefault(); elemento.classList.add("ativo"); });
@@ -293,13 +308,16 @@ function tratarSolta(elemento) {
   });
   elemento.addEventListener("drop", async function (e) {
     var item = e.dataTransfer.files[0];
-    if (item) usarArquivo(item.name, new Uint8Array(await item.arrayBuffer()));
+    if (!item) return;
+    if (alvo === "antigo") usarAntigo(item.name, new Uint8Array(await item.arrayBuffer()));
+    else usarArquivo(item.name, new Uint8Array(await item.arrayBuffer()));
   });
 }
 
 /* ---------------- validacao ---------------- */
 async function validar() {
   if (!pyodide || !arquivo) return;
+  if (modoAtual === "comparar") return comparar();
   $("rodar").disabled = true;
   $("rodar").textContent = "Validando…";
   estado("validando…");
@@ -320,6 +338,7 @@ async function validar() {
     ultimoHtml = await pyodide.runPythonAsync("_html(" + argumentos + ")");
 
     desenhar(ultimoResultado);
+    preencherChaves(ultimoResultado);
     var detectado = ultimoResultado.encoding +
       (ultimoResultado.aba ? " · aba " + ultimoResultado.aba : "") +
       (ultimoResultado.separador ? " · separador " + JSON.stringify(ultimoResultado.separador) : "");
@@ -430,6 +449,222 @@ function desenharTabela() {
   }
 }
 
+function preencherChaves(dados) {
+  var colunas = dados.colunas_arquivo || [];
+  var select = $("chave");
+  var atual = select.value;
+  select.innerHTML = '<option value="">por posição</option>' + colunas.map(function (nome) {
+    return '<option value="' + escapar(nome) + '">' + escapar(nome) + "</option>";
+  }).join("");
+  if (colunas.indexOf(atual) >= 0) select.value = atual;
+}
+
+/* ---------------- modos ---------------- */
+function definirModo(modo) {
+  modoAtual = modo;
+  document.body.classList.toggle("modo-comparar", modo === "comparar");
+  $("modo-validar").classList.toggle("ativo", modo === "validar");
+  $("modo-comparar").classList.toggle("ativo", modo === "comparar");
+  $("modo-validar").setAttribute("aria-selected", modo === "validar" ? "true" : "false");
+  $("modo-comparar").setAttribute("aria-selected", modo === "comparar" ? "true" : "false");
+  $("rodar").textContent = modo === "comparar" ? "Comparar versões" : "Validar arquivo";
+  if (modo === "comparar") {
+    $("resultado").classList.remove("on");
+    $("diff").classList.add("on");
+    document.getElementById("comparacao").scrollIntoView({ block: "start" });
+  } else {
+    $("diff").classList.remove("on");
+  }
+}
+
+/* ---------------- versao anterior ---------------- */
+function usarAntigo(nome, bytes) {
+  arquivoAntigo = { nome: nome, bytes: bytes };
+  var kb = (bytes.length / 1024).toFixed(1);
+  $("info-antiga").classList.add("on");
+  $("info-antiga").innerHTML = '<span class="etiqueta">anterior <b>' + escapar(nome) +
+    "</b></span><span class=\"etiqueta\"><b>" + kb + " KB</b></span>";
+  $("rodar").disabled = !pyodide;
+  estado("pronto para comparar.");
+}
+
+async function comparar() {
+  if (!pyodide || !arquivo || !arquivoAntigo) return;
+  $("rodar").disabled = true;
+  $("rodar").textContent = "Comparando…";
+  estado("comparando as duas versões…");
+  try {
+    var caminhoNovo = "/tmp/comparar_novo." + extensao(arquivo.nome);
+    var caminhoAntigo = "/tmp/comparar_antigo." + extensao(arquivoAntigo.nome);
+    pyodide.FS.writeFile(caminhoNovo, arquivo.bytes);
+    pyodide.FS.writeFile(caminhoAntigo, arquivoAntigo.bytes);
+    var chave = $("chave").value || null;
+    var saida = await pyodide.runPythonAsync(
+      "_comparar(" + JSON.stringify(caminhoAntigo) + ", " + JSON.stringify(caminhoNovo) +
+      ", " + (chave ? JSON.stringify(chave) : "None") + ")"
+    );
+    desenharDiff(JSON.parse(saida));
+    estado("comparação concluída.");
+  } catch (erro) {
+    estado("erro: " + erro.message, true);
+    console.error(erro);
+  } finally {
+    $("rodar").disabled = false;
+    $("rodar").textContent = modoAtual === "comparar" ? "Comparar versões" : "Validar arquivo";
+  }
+}
+
+function extensao(nome) {
+  var partes = String(nome).toLowerCase().split(".");
+  return partes[partes.length - 1] === "xlsx" ? "xlsx" : "csv";
+}
+
+function desenharDiff(dados) {
+  var caixa = $("diff");
+  caixa.classList.add("on");
+  var semMudancas = !dados.mudancas.length;
+  var veredito = $("dif-veredito");
+  veredito.className = "veredito " + (semMudancas ? "ok" : "ruim");
+  $("dif-sinal").textContent = semMudancas ? "✓" : "!";
+  $("dif-titulo").textContent = semMudancas ? "Nenhuma diferença"
+    : dados.mudancas.length + (dados.mudancas.length === 1 ? " mudança" : " mudanças");
+  $("dif-sub").textContent = dados.linhas_antigas + " linha(s) antes, " +
+    dados.linhas_novas + " depois" +
+    (dados.coluna_chave ? " · chave: " + dados.coluna_chave : " · comparação por posição");
+
+  var cartoes = [["adicionadas", dados.adicionadas, "+"],
+                 ["removidas", dados.removidas, "−"],
+                 ["alteradas", dados.alteradas, "~"]];
+  $("dif-metricas").innerHTML = cartoes.map(function (item) {
+    return '<div class="metrica"><div class="r">' + item[0] + '</div><div class="v">' +
+      item[2] + item[1] + "</div></div>";
+  }).join("");
+
+  var corpo = $("dif-corpo");
+  if (semMudancas) {
+    corpo.innerHTML = '<tr><td colspan="5" class="sem-erros">As duas versões são iguais nas colunas em comum.</td></tr>';
+  } else {
+    corpo.innerHTML = dados.mudancas.map(function (m) {
+      if (m.tipo === "adicionada") {
+        return '<tr class="dif-mais"><td class="dif-sinal dif-add">+</td><td class="n">' +
+          m.linha + '</td><td class="m">' + escapar(m.chave) +
+          '</td><td class="m"></td><td>linha nova</td></tr>';
+      }
+      if (m.tipo === "removida") {
+        return '<tr class="dif-menos"><td class="dif-sinal dif-dell">−</td><td class="n">' +
+          m.linha + '</td><td class="m">' + escapar(m.chave) +
+          '</td><td class="m"></td><td>linha removida</td></tr>';
+      }
+      return '<tr><td class="dif-sinal dif-alt">~</td><td class="n">' + m.linha +
+        '</td><td class="m">' + escapar(m.chave) + '</td><td class="m">' + escapar(m.coluna) +
+        '</td><td><span class="dif-antigo">' + escapar(m.antes) + "</span> → <b>" +
+        escapar(m.depois) + "</b></td></tr>";
+    }).join("");
+  }
+  $("dif-tabela").style.display = "block";
+}
+
+/* ---------------- detectar esquema ---------------- */
+async function detectar() {
+  if (!pyodide || !arquivo) {
+    estado("escolha um arquivo primeiro.", true);
+    return;
+  }
+  estado("olhando os valores…");
+  try {
+    var caminho = caminhoDoArquivo();
+    pyodide.FS.writeFile(caminho, arquivo.bytes);
+    var aba = $("escolha-aba").classList.contains("on") ? $("aba").value : null;
+    var saida = await pyodide.runPythonAsync(
+      "_sugerir(" + JSON.stringify(caminho) + ", " + (aba ? JSON.stringify(aba) : "None") + ")"
+    );
+    var dados = JSON.parse(saida);
+    modeloAtual = {
+      nome: dados.esquema.nome,
+      permitir_colunas_extras: true,
+      colunas: dados.esquema.colunas,
+      regras: []
+    };
+    colunasForm = dados.esquema.colunas.map(function (c) { return Object.assign({}, c); });
+    desenharFormulario();
+    sincronizarJson();
+    var resumo = dados.detalhes.map(function (d) {
+      return d.coluna + " " + d.tipo + " " + Math.round(d.confianca * 100) + "%";
+    }).join(" · ");
+    estado("esquema detectado: " + resumo);
+  } catch (erro) {
+    estado("não consegui detectar: " + erro.message, true);
+  }
+}
+
+/* ---------------- modelos prontos ---------------- */
+async function carregarModelo(nome) {
+  if (!nome) return;
+  try {
+    var respostaCsv = await fetch("exemplos/modelos/" + nome + ".csv", { cache: "no-cache" });
+    var respostaJson = await fetch("exemplos/modelos/" + nome + ".json", { cache: "no-cache" });
+    var texto = await respostaCsv.text();
+    var esquemaTexto = await respostaJson.text();
+    var dados = JSON.parse(esquemaTexto);
+    modeloAtual = {
+      nome: dados.nome || nome,
+      permitir_colunas_extras: true,
+      colunas: dados.colunas,
+      regras: dados.regras || []
+    };
+    colunasForm = dados.colunas.map(function (c) { return Object.assign({}, c); });
+    desenharFormulario();
+    $("esquema").value = JSON.stringify(dados, null, 2);
+    usarArquivo(nome + ".csv", new TextEncoder().encode(texto));
+    estado("modelo '" + nome + "' carregado.");
+  } catch (erro) {
+    estado("não consegui carregar o modelo: " + erro.message, true);
+  }
+}
+
+/* ---------------- compartilhar esquema ---------------- */
+function base64Url(texto) {
+  var codificado = btoa(unescape(encodeURIComponent(texto)));
+  return codificado.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function decodificarBase64Url(texto) {
+  var normal = texto.replace(/-/g, "+").replace(/_/g, "/");
+  while (normal.length % 4) normal += "=";
+  return decodeURIComponent(escape(atob(normal)));
+}
+
+function compartilhar() {
+  var url = location.origin + location.pathname + "#e=" + base64Url($("esquema").value);
+  if (url.length > 7000) {
+    estado("o esquema ficou grande para caber no link.", true);
+    return;
+  }
+  navigator.clipboard.writeText(url).then(function () {
+    estado("link do esquema copiado.");
+  }).catch(function () {
+    estado("copie manualmente: " + url);
+  });
+}
+
+function lerLinkDoEsquema() {
+  var hash = location.hash || "";
+  if (hash.indexOf("#e=") !== 0) return;
+  try {
+    var texto = decodificarBase64Url(hash.slice(3));
+    var dados = JSON.parse(texto);
+    colunasForm = dados.colunas.map(function (c) { return Object.assign({}, c); });
+    modeloAtual = { nome: dados.nome || "esquema do link",
+                    permitir_colunas_extras: true,
+                    colunas: dados.colunas, regras: dados.regras || [] };
+    desenharFormulario();
+    $("esquema").value = texto;
+    estado("esquema carregado pelo link.");
+  } catch (erro) {
+    estado("o link do esquema está corrompido.", true);
+  }
+}
+
 /* ---------------- utilidades ---------------- */
 function escapar(texto) {
   return String(texto == null ? "" : texto)
@@ -451,6 +686,7 @@ function baixar(nome, conteudo, tipo) {
 document.addEventListener("DOMContentLoaded", function () {
   iniciarTema();
   desenharFormulario();
+  lerLinkDoEsquema();
   sincronizarJson();
   tratarSolta($("solta"));
 
@@ -511,6 +747,25 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   $("rodar").addEventListener("click", validar);
+  $("modo-validar").addEventListener("click", function () { definirModo("validar"); });
+  $("modo-comparar").addEventListener("click", function () { definirModo("comparar"); });
+  $("modelo-pronto").addEventListener("change", function () {
+    carregarModelo($("modelo-pronto").value);
+    $("modelo-pronto").value = "";
+  });
+  $("detectar").addEventListener("click", detectar);
+  $("compartilhar").addEventListener("click", compartilhar);
+  $("campo-antigo").addEventListener("change", async function (e) {
+    var item = e.target.files[0];
+    if (item) usarAntigo(item.name, new Uint8Array(await item.arrayBuffer()));
+  });
+  tratarSolta($("solta-antiga"), "antigo");
+  $("copiar-yaml").addEventListener("click", function () {
+    navigator.clipboard.writeText($("yaml-ci").textContent).then(function () {
+      $("copiar-yaml").textContent = "copiado";
+      setTimeout(function () { $("copiar-yaml").textContent = "copiar"; }, 1600);
+    });
+  });
   $("aba").addEventListener("change", function () { if (ultimoResultado) validar(); });
   $("busca").addEventListener("input", function () { visiveis = PAGINA; desenharTabela(); });
   $("filtro-coluna").addEventListener("change", function () { visiveis = PAGINA; desenharTabela(); });

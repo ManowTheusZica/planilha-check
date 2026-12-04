@@ -157,6 +157,73 @@ def _secao(resultado, titulo):
     return "".join(partes)
 
 
+def gerar_html_comparacao(resultado, caminho, titulo=None):
+    """Relatorio HTML de comparacao entre duas versoes da planilha."""
+    nome = titulo or "comparação de planilhas"
+    chave = resultado.get("coluna_chave")
+    partes = [
+        '<div class="selo %s">%s</div>' % (
+            "ok" if not resultado["mudancas"] else "ruim",
+            "SEM MUDANÇAS" if not resultado["mudancas"] else "%d MUDANÇA(S)"
+            % len(resultado["mudancas"])),
+        "<h1>%s</h1>" % _escapar(nome),
+        '<p class="sub">%d linha(s) antes · %d depois%s · gerado em %s</p>' % (
+            resultado["linhas_antigas"], resultado["linhas_novas"],
+            " · chave: %s" % _escapar(chave) if chave else " · comparação por posição",
+            datetime.datetime.now().strftime("%d/%m/%Y às %H:%M")),
+        '<div class="cartoes">'
+        '<div class="cartao"><div class="rotulo">adicionadas</div><div class="valor">%d</div></div>'
+        '<div class="cartao"><div class="rotulo">removidas</div><div class="valor">%d</div></div>'
+        '<div class="cartao"><div class="rotulo">alteradas</div><div class="valor">%d</div></div>'
+        "</div>" % (resultado["adicionadas"], resultado["removidas"], resultado["alteradas"]),
+    ]
+    if resultado["colunas_so_na_antiga"]:
+        partes.append('<div class="falta">Colunas que existiam antes e sumiram: <b>%s</b></div>'
+                      % _escapar(", ".join(resultado["colunas_so_na_antiga"])))
+    if resultado["colunas_so_na_nova"]:
+        partes.append('<div class="aviso">Colunas novas: <b>%s</b></div>'
+                      % _escapar(", ".join(resultado["colunas_so_na_nova"])))
+
+    if resultado["mudancas"]:
+        linhas = []
+        for mudanca in resultado["mudancas"]:
+            if mudanca["tipo"] == "adicionada":
+                linhas.append(
+                    '<tr><td class="m">+</td><td class="n">%d</td><td class="m">%s</td>'
+                    "<td colspan=\"2\">linha nova</td></tr>"
+                    % (mudanca["linha"] or 0, _escapar(mudanca["chave"])))
+            elif mudanca["tipo"] == "removida":
+                linhas.append(
+                    '<tr><td class="m">−</td><td class="n">%d</td><td class="m">%s</td>'
+                    "<td colspan=\"2\">linha removida</td></tr>"
+                    % (mudanca["linha"] or 0, _escapar(mudanca["chave"])))
+            else:
+                linhas.append(
+                    '<tr><td class="m">~</td><td class="n">%d</td><td class="m">%s</td>'
+                    '<td class="m">%s</td><td><s>%s</s> → <b>%s</b></td></tr>'
+                    % (mudanca["linha"] or 0, _escapar(mudanca["chave"]),
+                       _escapar(mudanca["coluna"]), _escapar(mudanca["antes"]),
+                       _escapar(mudanca["depois"])))
+        partes.append(
+            "<table><thead><tr><th></th><th>Linha</th><th>Chave</th><th>Coluna</th>"
+            "<th>Antes → depois</th></tr></thead><tbody>%s</tbody></table>"
+            % "".join(linhas))
+    else:
+        partes.append('<p class="vazio">As duas versões são idênticas nas colunas em comum.</p>')
+
+    partes.append("<footer>Gerado por planilha-check · comparação de versões</footer>")
+    documento = (
+        "<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\">"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+        "<title>Comparação — %s</title><style>%s</style></head><body>"
+        "<div class=\"folha\">%s</div></body></html>"
+        % (_escapar(nome), ESTILO, "".join(partes))
+    )
+    with open(caminho, "w", encoding="utf-8") as arquivo:
+        arquivo.write(documento)
+    return caminho
+
+
 def gerar_html(resultados, caminho, titulo=None):
     """Escreve o relatorio HTML e devolve o caminho.
 

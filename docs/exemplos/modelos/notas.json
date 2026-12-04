@@ -1,0 +1,41 @@
+{
+  "nome": "notas fiscais",
+  "colunas": [
+    {
+      "nome": "numero",
+      "tipo": "texto",
+      "obrigatorio": true,
+      "unico": true
+    },
+    {
+      "nome": "data",
+      "tipo": "data",
+      "obrigatorio": true
+    },
+    {
+      "nome": "cnpj",
+      "tipo": "cnpj",
+      "obrigatorio": true
+    },
+    {
+      "nome": "valor",
+      "tipo": "moeda",
+      "minimo": 0.01
+    },
+    {
+      "nome": "uf",
+      "tipo": "uf",
+      "obrigatorio": true
+    },
+    {
+      "nome": "situacao",
+      "tipo": "texto",
+      "obrigatorio": true,
+      "opcoes": [
+        "autorizada",
+        "cancelada",
+        "denegada"
+      ]
+    }
+  ]
+}

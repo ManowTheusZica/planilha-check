@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Referência — planilha-check</title>
+<meta name="description" content="Todos os tipos de coluna, campos de esquema, regras entre colunas e opções da CLI do planilha-check.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=8">
+<style>
+  .doc{padding:56px 0 70px}
+  .doc h1{font-family:var(--serif);font-size:clamp(36px,5vw,56px);line-height:1;margin:14px 0 12px}
+  .doc h2{font-family:var(--serif);font-weight:400;font-size:30px;margin:52px 0 6px;letter-spacing:-.02em}
+  .doc h2:first-of-type{margin-top:34px}
+  .doc p.intro{color:var(--fraco);max-width:60ch;margin:0 0 18px;font-size:14.5px}
+  .doc table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0 8px;
+    border:1px solid var(--linha);border-radius:10px;overflow:hidden}
+  .doc thead th{background:var(--papel-2);text-align:left;font:10px/1.4 var(--mono);
+    letter-spacing:.12em;text-transform:uppercase;color:var(--fraco);padding:10px 12px;
+    border-bottom:1px solid var(--linha)}
+  .doc td{padding:10px 12px;border-bottom:1px solid var(--linha);vertical-align:top;color:var(--tinta-2)}
+  .doc tr:last-child td{border-bottom:0}
+  .doc code{font-family:var(--mono);font-size:12px;background:var(--verde-claro);
+    color:var(--verde);padding:2px 5px;border-radius:4px}
+  .doc td:first-child{white-space:nowrap;color:var(--tinta)}
+  .voltar{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--fraco);
+    font-size:13px;margin-bottom:8px}
+  .voltar:hover{color:var(--verde)}
+  .nota{border-left:2px solid var(--verde);padding:2px 0 2px 14px;color:var(--fraco);
+    font-size:13.5px;margin:16px 0 0}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="folha">
+    <a class="marca" href="index.html"><span class="ponto"></span>planilha<span>-check</span></a>
+    <nav>
+      <a href="index.html#demo">Demo</a>
+      <a href="index.html#regras">Regras</a>
+      <a href="referencia.html">Referência</a>
+      <a class="gh" href="https://github.com/ManowTheusZica/planilha-check" target="_blank" rel="noopener">GitHub ↗</a>
+      <button class="tema" id="tema" type="button" aria-label="Alternar tema">◐</button>
+    </nav>
+  </div>
+</header>
+
+<main class="doc">
+  <div class="folha">
+    <a class="voltar" href="index.html">← voltar para o site</a>
+    <div class="rotulo">referência</div>
+    <h1>Tudo que o esquema aceita</h1>
+    <p class="intro">Esta página existe para você não precisar abrir o código para descobrir um nome de campo.
+      Tudo aqui é exatamente o que o motor lê — se está escrito, funciona.</p>
+
+    <h2>Estrutura do esquema</h2>
+    <table>
+      <thead><tr><th>Campo</th><th>O que faz</th><th>Exemplo</th></tr></thead>
+      <tbody>
+        <tr><td><code>nome</code></td><td>Nome do conjunto de dados, aparece no relatório.</td><td>"cadastro de clientes"</td></tr>
+        <tr><td><code>colunas</code></td><td>Lista de colunas esperadas. Obrigatório.</td><td>—</td></tr>
+        <tr><td><code>regras</code></td><td>Verificações que envolvem mais de uma coluna.</td><td>—</td></tr>
+        <tr><td><code>permitir_colunas_extras</code></td><td>Se <code>false</code>, coluna fora do esquema vira aviso no relatório. Padrão: <code>true</code>.</td><td>true</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Tipos de coluna</h2>
+    <table>
+      <thead><tr><th>Tipo</th><th>Aceita</th><th>Rejeita</th></tr></thead>
+      <tbody>
+        <tr><td><code>texto</code></td><td>qualquer coisa, com limite opcional de tamanho e regex</td><td>—</td></tr>
+        <tr><td><code>inteiro</code></td><td>42, 1.234</td><td>4,5 · "doze"</td></tr>
+        <tr><td><code>decimal</code></td><td>1.234,56 · 1234.56 · -0,5</td><td>"abc"</td></tr>
+        <tr><td><code>moeda</code></td><td>R$ 1.234,56 · (10,00) para negativo</td><td>"mil reais"</td></tr>
+        <tr><td><code>data</code></td><td>dd/mm/aaaa · dd/mm/aa · aaaa-mm-dd · data do Excel</td><td>31/02/2026</td></tr>
+        <tr><td><code>cpf</code></td><td>com ou sem máscara, dígito verificador conferido</td><td>111.111.111-11</td></tr>
+        <tr><td><code>cnpj</code></td><td>com ou sem máscara, dígito conferido</td><td>00.000.000/0000-00</td></tr>
+        <tr><td><code>cpf_cnpj</code></td><td>um dos dois, validado</td><td>—</td></tr>
+        <tr><td><code>email</code></td><td>nome@dominio.tld</td><td>nome@dominio</td></tr>
+        <tr><td><code>uf</code></td><td>27 siglas, maiúsculas ou minúsculas</td><td>XX</td></tr>
+        <tr><td><code>cep</code></td><td>01310-100 · 01310100</td><td>1234</td></tr>
+        <tr><td><code>telefone</code></td><td>fixo e celular, com DDD</td><td>99999-999</td></tr>
+        <tr><td><code>placa</code></td><td>ABC1234 e Mercosul ABC1D23</td><td>ABC-12</td></tr>
+        <tr><td><code>booleano</code></td><td>sim, não, s, n, true, false, 1, 0</td><td>"talvez"</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Campos de uma coluna</h2>
+    <table>
+      <thead><tr><th>Campo</th><th>O que faz</th><th>Exemplo</th></tr></thead>
+      <tbody>
+        <tr><td><code>nome</code></td><td>Nome exato do cabeçalho no arquivo. Obrigatório.</td><td>"cpf"</td></tr>
+        <tr><td><code>tipo</code></td><td>Um dos tipos acima. Padrão: <code>texto</code>.</td><td>"data"</td></tr>
+        <tr><td><code>obrigatorio</code></td><td>Célula vazia vira erro.</td><td>true</td></tr>
+        <tr><td><code>unico</code></td><td>Valor repetido vira erro e aponta a primeira linha. Compara CPF por dígitos e texto sem acento.</td><td>true</td></tr>
+        <tr><td><code>minimo</code> / <code>maximo</code></td><td>Faixa para tipos numéricos.</td><td>0 / 100000</td></tr>
+        <tr><td><code>min_len</code> / <code>max_len</code></td><td>Tamanho do texto, em caracteres.</td><td>3 / 60</td></tr>
+        <tr><td><code>opcoes</code></td><td>Lista fechada. Ignora maiúscula e acento na comparação.</td><td>["ativo","inativo"]</td></tr>
+        <tr><td><code>regex</code></td><td>Expressão regular aplicada ao texto.</td><td>"^[0-9]{4}$"</td></tr>
+        <tr><td><code>descricao</code></td><td>Texto livre, vai para o relatório.</td><td>"CPF do titular"</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Regras entre colunas</h2>
+    <table>
+      <thead><tr><th>Tipo</th><th>Campos</th><th>Para que serve</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>comparar</code></td>
+          <td><code>coluna</code>, <code>operador</code>, <code>referencia</code>, <code>mensagem</code></td>
+          <td>Ordem entre datas ou números. Operadores: <code>&gt;</code> <code>&gt;=</code> <code>&lt;</code> <code>&lt;=</code> <code>==</code> <code>!=</code>. Se uma das duas células estiver vazia, a regra não reclama.</td>
+        </tr>
+        <tr>
+          <td><code>exigir_se</code></td>
+          <td><code>coluna</code>, <code>quando.coluna</code>, <code>quando.valor</code></td>
+          <td>Obrigatório só em certa condição: quando o status é "fechado", o motivo passa a ser obrigatório.</td>
+        </tr>
+        <tr>
+          <td><code>soma</code></td>
+          <td><code>colunas</code>, <code>operador</code>, <code>referencia</code></td>
+          <td>Confere total: a soma das colunas precisa fechar com a referência.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="nota">Toda regra aceita <code>mensagem</code> para trocar o texto do erro pelo seu próprio.
+      Regra que cita coluna fora do esquema é recusada na hora de carregar, não na hora de validar.</p>
+
+    <h2>Linha de comando</h2>
+    <table>
+      <thead><tr><th>Opção</th><th>O que faz</th></tr></thead>
+      <tbody>
+        <tr><td><code>--schema</code> / <code>-s</code></td><td>Esquema em JSON ou YAML.</td></tr>
+        <tr><td><code>--aba</code></td><td>Escolhe a aba do XLSX.</td></tr>
+        <tr><td><code>--todas-abas</code></td><td>Valida a planilha inteira, uma seção por aba.</td></tr>
+        <tr><td><code>--listar-abas</code></td><td>Mostra as abas e sai.</td></tr>
+        <tr><td><code>--sugerir-esquema</code></td><td>Lê o arquivo e imprime um esquema sugerido com a confiança de cada coluna.</td></tr>
+        <tr><td><code>--saida-esquema</code></td><td>Salva o esquema sugerido em um arquivo.</td></tr>
+        <tr><td><code>--comparar</code></td><td>Compara com uma versão anterior: adicionadas, removidas e alteradas.</td></tr>
+        <tr><td><code>--chave</code></td><td>Coluna que identifica a linha na comparação (CPF, pedido, matrícula).</td></tr>
+        <tr><td><code>--html</code></td><td>Relatório HTML autocontido.</td></tr>
+        <tr><td><code>--json</code></td><td>Resultado em JSON, para pipeline.</td></tr>
+        <tr><td><code>--max-erros</code></td><td>Quantos erros aparecem no terminal (o relatório vai completo).</td></tr>
+        <tr><td><code>--silencioso</code> / <code>-q</code></td><td>Não imprime resumo.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Códigos de saída</h2>
+    <table>
+      <thead><tr><th>Código</th><th>Significado</th></tr></thead>
+      <tbody>
+        <tr><td><code>0</code></td><td>Aprovado — nenhum erro e nenhuma coluna faltando.</td></tr>
+        <tr><td><code>1</code></td><td>Reprovado — o arquivo tem problemas.</td></tr>
+        <tr><td><code>2</code></td><td>Não deu para validar: esquema inválido, arquivo ilegível ou formato não suportado.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<footer>
+  <div class="folha">
+    <div class="linha-final">
+      <div>planilha-check · MIT · feito por <a href="https://github.com/ManowTheusZica">Matheus Mendes</a></div>
+      <div><a href="index.html">site</a> · <a href="https://github.com/ManowTheusZica/planilha-check">código</a></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var raiz = document.documentElement;
+  var botao = document.getElementById("tema");
+  var salvo = null;
+  try { salvo = localStorage.getItem("pc-tema"); } catch (e) {}
+  var prefere = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  var tema = salvo || (prefere ? "escuro" : "claro");
+  raiz.setAttribute("data-tema", tema);
+  botao.textContent = tema === "escuro" ? "☀" : "◐";
+  botao.addEventListener("click", function () {
+    tema = raiz.getAttribute("data-tema") === "escuro" ? "claro" : "escuro";
+    raiz.setAttribute("data-tema", tema);
+    botao.textContent = tema === "escuro" ? "☀" : "◐";
+    try { localStorage.setItem("pc-tema", tema); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

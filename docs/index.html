@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=7">
+<link rel="stylesheet" href="estilo.css?v=8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23151519'/%3E%3Cpath d='M9 17l4 4 10-10' stroke='%2363d09a' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -23,6 +23,7 @@
       <a href="#como">Como funciona</a>
       <a href="#instalar">Instalar</a>
       <a href="#regras">Regras</a>
+      <a href="referencia.html">Referência</a>
       <a class="gh" href="https://github.com/ManowTheusZica/planilha-check" target="_blank" rel="noopener">GitHub ↗</a>
       <button class="tema" id="tema" type="button" aria-label="Alternar tema" title="Alternar tema">◐</button>
     </nav>
@@ -59,6 +60,11 @@
         <p>O Python roda dentro da aba via WebAssembly. Nenhum upload, nenhum servidor, nenhum log.</p>
       </div>
 
+      <div class="modos" role="tablist" aria-label="Modo da demonstração">
+        <button class="modo ativo" id="modo-validar" role="tab" aria-selected="true" type="button">Validar arquivo</button>
+        <button class="modo" id="modo-comparar" role="tab" aria-selected="false" type="button">Comparar versões</button>
+      </div>
+
       <div class="painel">
         <div class="bloco">
           <div class="topo-bloco">
@@ -66,6 +72,17 @@
             <span class="rotulo" id="tam">—</span>
           </div>
           <div class="corpo">
+            <div class="linha-modelo">
+              <label class="rotulo" for="modelo-pronto">modelo pronto</label>
+              <select id="modelo-pronto">
+                <option value="">carregar um modelo…</option>
+                <option value="clientes">clientes</option>
+                <option value="pedidos">pedidos (com regras)</option>
+                <option value="notas">notas fiscais</option>
+                <option value="ponto">folha de ponto</option>
+              </select>
+            </div>
+
             <div class="solta" id="solta" tabindex="0" role="button" aria-label="Escolher arquivo CSV ou XLSX">
               <span class="icone">⇩</span>
               <strong>Arraste o CSV ou XLSX aqui</strong>
@@ -76,6 +93,20 @@
             <div class="escolha-aba" id="escolha-aba">
               <label class="rotulo" for="aba">aba do arquivo</label>
               <select id="aba"></select>
+            </div>
+
+            <div class="bloco-comparar" id="bloco-comparar">
+              <div class="solta solta-mini" id="solta-antiga" tabindex="0" role="button" aria-label="Escolher a versão anterior">
+                <span class="icone">↺</span>
+                <strong>versão anterior</strong>
+                <small>arraste ou clique · o arquivo atual fica acima</small>
+                <input type="file" id="campo-antigo" accept=".csv,.txt,.tsv,.xlsx" hidden>
+              </div>
+              <div class="chip" id="info-antiga"></div>
+              <div class="linha-chave">
+                <label class="rotulo" for="chave">coluna que identifica a linha</label>
+                <select id="chave"><option value="">por posição</option></select>
+              </div>
             </div>
             <div class="rodape-acao">
               <div class="dois-botoes">
@@ -107,6 +138,8 @@
               <div id="colunas"></div>
               <div class="rodape-form">
                 <button class="btn fantasma pequeno" id="add-col" type="button">+ coluna</button>
+                <button class="btn fantasma pequeno" id="detectar" type="button">Detectar do arquivo</button>
+                <button class="btn fantasma pequeno" id="compartilhar" type="button">Copiar link do esquema</button>
                 <button class="btn fantasma pequeno" id="modelo" type="button">Restaurar modelo</button>
               </div>
             </div>
@@ -146,6 +179,26 @@
             </table>
           </div>
           <div class="mais-linha"><button class="btn fantasma pequeno" id="mais" type="button" style="display:none">mostrar mais</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="comparacao">
+    <div class="folha">
+      <div id="diff">
+        <div class="veredito" id="dif-veredito">
+          <span class="sinal" id="dif-sinal">!</span>
+          <span class="txt"><b id="dif-titulo"></b><span id="dif-sub"></span></span>
+        </div>
+        <div class="metricas" id="dif-metricas"></div>
+        <div class="dif-tabela" id="dif-tabela">
+          <div class="tabela-rolagem">
+            <table>
+              <thead><tr><th></th><th>Linha</th><th>Chave</th><th>Coluna</th><th>Antes → depois</th></tr></thead>
+              <tbody id="dif-corpo"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
@@ -268,6 +321,42 @@ planilha-check dados.xlsx --aba Clientes --schema esquema.json
       </div>
     </div>
   </section>
+  <section id="ci">
+    <div class="folha">
+      <div class="cabeca-secao">
+        <div>
+          <div class="rotulo">06 — no seu projeto</div>
+          <h2>Rode no push, falhe o build se a planilha estiver errada</h2>
+        </div>
+        <p>O código de saída já existe: 0 aprovado, 1 reprovado, 2 erro de esquema.</p>
+      </div>
+      <div class="terminal">
+        <div class="barra-topo"><i></i><i></i><i></i><span>.github/workflows/validar-planilhas.yml</span>
+          <button class="copiar-yaml" id="copiar-yaml" type="button">copiar</button>
+        </div>
+        <pre id="yaml-ci">name: validar planilhas
+
+on: [push, pull_request]
+
+jobs:
+  planilhas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install planilha-check
+      - name: validar
+        run: planilha-check dados/clientes.csv --schema esquema.json --html relatorio.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: relatorio
+          path: relatorio.html</pre>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer>
@@ -282,6 +371,6 @@ planilha-check dados.xlsx --aba Clientes --schema esquema.json
 </footer>
 
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

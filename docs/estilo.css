@@ -314,3 +314,51 @@ footer a:hover{color:var(--verde);border-color:var(--verde)}
   font:13px var(--sans);background:var(--papel);color:var(--tinta);flex:1}
 .dois-botoes{display:flex;gap:8px;flex-wrap:wrap}
 .mais-linha{display:flex;justify-content:center;padding:12px}
+
+/* ---------- modos da demonstracao ---------- */
+.modos{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--linha);
+  border-radius:10px;background:var(--papel-2);margin-bottom:18px}
+.modo{border:0;background:transparent;color:var(--fraco);font:500 13px/1 var(--sans);
+  padding:10px 16px;border-radius:7px;cursor:pointer;transition:.15s}
+.modo:hover{color:var(--tinta)}
+.modo.ativo{background:var(--tinta);color:var(--papel);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+
+/* ---------- modelo pronto ---------- */
+.linha-modelo{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.linha-modelo select,.linha-chave select{border:1px solid var(--linha);border-radius:8px;
+  padding:8px 10px;font:13px var(--sans);background:var(--papel);color:var(--tinta);flex:1}
+.linha-modelo label{flex:0 0 auto}
+
+/* ---------- comparar versoes ---------- */
+.bloco-comparar{display:none;margin-top:14px;padding-top:14px;border-top:1px dashed var(--linha)}
+.solta-mini{padding:18px 14px;margin-bottom:8px}
+.solta-mini strong{font-size:13.5px}
+.solta-mini small{font-size:11.5px}
+.linha-chave{display:flex;align-items:center;gap:10px;margin-top:10px}
+
+body.modo-comparar #bloco-comparar{display:block}
+body.modo-comparar .painel > .bloco:nth-child(2){display:none}
+body.modo-comparar .painel{grid-template-columns:1fr}
+body.modo-comparar #resultado .ferramentas #busca{display:none}
+body.modo-comparar #resultado .barras,
+body.modo-comparar #resultado .tabela-envolucro,
+body.modo-comparar #resultado .mais-linha{display:none}
+body.modo-comparar #dif-tabela{display:block}
+
+/* ---------- diff ---------- */
+#diff{display:none;margin-top:26px}
+#diff.on{display:block}
+.dif-tabela{display:none;margin-top:18px;border:1px solid var(--linha);border-radius:12px;overflow:hidden}
+.dif-tabela table{margin:0}
+.dif-sinal{font-family:var(--mono);font-size:13px;width:34px;text-align:center}
+.dif-add{color:var(--verde);font-weight:600}
+.dif-dell{color:var(--barro);font-weight:600}
+.dif-alt{color:#a9762a;font-weight:600}
+.dif-antigo{color:var(--fraco);text-decoration:line-through}
+.dif-mais{background:var(--verde-claro)}
+.dif-menos{background:var(--barro-claro)}
+
+/* ---------- botao copiar dentro do terminal ---------- */
+.copiar-yaml{margin-left:auto;border:1px solid #333a45;background:transparent;color:#98a1b0;
+  font:11px var(--mono);padding:5px 10px;border-radius:6px;cursor:pointer;transition:.15s}
+.copiar-yaml:hover{color:#fff;border-color:#5b6472}

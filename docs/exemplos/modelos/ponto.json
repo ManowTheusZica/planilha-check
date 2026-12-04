@@ -1,0 +1,39 @@
+{
+  "nome": "folha de ponto",
+  "colunas": [
+    {
+      "nome": "matricula",
+      "tipo": "texto",
+      "obrigatorio": true,
+      "unico": true
+    },
+    {
+      "nome": "nome",
+      "tipo": "texto",
+      "obrigatorio": true
+    },
+    {
+      "nome": "entrada",
+      "tipo": "texto",
+      "obrigatorio": true,
+      "regex": "^[0-2][0-9]:[0-5][0-9]$"
+    },
+    {
+      "nome": "saida",
+      "tipo": "texto",
+      "obrigatorio": true,
+      "regex": "^[0-2][0-9]:[0-5][0-9]$"
+    },
+    {
+      "nome": "dia",
+      "tipo": "data",
+      "obrigatorio": true
+    },
+    {
+      "nome": "horas",
+      "tipo": "decimal",
+      "minimo": 0,
+      "maximo": 12
+    }
+  ]
+}

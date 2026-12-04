@@ -1,0 +1,5 @@
+pedido;cliente;entrada;saida;status;motivo;base;extra;total
+P-1001;Ana Paula;01/02/2026;10/02/2026;aberto;;100,00;50,00;150,00
+P-1002;Bruno Lima;28/01/2026;03/02/2026;fechado;;250,00;0,00;250,00
+P-1003;Carla Dias;20/02/2026;10/02/2026;fechado;;80,00;20,00;110,00
+P-1004;Diego Alves;05/02/2026;06/02/2026;aberto;;10,00;0,00;9,90
