@@ -451,7 +451,7 @@ function desenharTabela() {
 }
 
 function preencherChaves(dados) {
-  var colunas = dados.colunas_arquivo || [];
+  var colunas = (dados && dados.colunas_arquivo) || colunasForm.map(function (c) { return c.nome; });
   var select = $("chave");
   var atual = select.value;
   select.innerHTML = '<option value="">por posição</option>' + colunas.map(function (nome) {
@@ -749,7 +749,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
   $("rodar").addEventListener("click", validar);
   $("modo-validar").addEventListener("click", function () { definirModo("validar"); });
-  $("modo-comparar").addEventListener("click", function () { definirModo("comparar"); });
+  $("modo-comparar").addEventListener("click", function () {
+    definirModo("comparar");
+    preencherChaves(null);
+  });
   $("modelo-pronto").addEventListener("change", function () {
     carregarModelo($("modelo-pronto").value);
     $("modelo-pronto").value = "";

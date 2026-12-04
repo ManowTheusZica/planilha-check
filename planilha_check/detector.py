@@ -63,6 +63,9 @@ def _valido(tipo, texto):
             return numero is not None and ("," in texto or "R$" in texto.upper()
                                            or "." in texto)
         if tipo == "inteiro":
+            # codigo com zero a esquerda (000123, 0100) e' texto, nao numero
+            if len(texto) > 1 and texto.startswith("0") and texto[1].isdigit():
+                return False
             valores.parse_inteiro(texto)
             return True
         if tipo == "decimal":
