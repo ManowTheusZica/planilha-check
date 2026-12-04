@@ -525,3 +525,9 @@ section{padding-top:64px}
 #tabela th:first-child,#tabela td:first-child{text-align:right;font-variant-numeric:tabular-nums}
 #tabela tbody tr:hover{background:color-mix(in srgb, var(--verde-claro) 30%, transparent)}
 .tabela-rolagem{scrollbar-width:thin}
+
+/* preview mais compacto com 5 colunas */
+.preview-barras div{padding:2px 0}
+.preview-barras{margin-bottom:11px}
+.preview-linhas div{padding:6px 10px}
+@media(min-width:1021px){ .hero-preview .preview-corpo{padding:14px} }
