@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=10">
+<link rel="stylesheet" href="estilo.css?v=11">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23151519'/%3E%3Cpath d='M9 17l4 4 10-10' stroke='%2363d09a' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -44,7 +44,7 @@
       <div class="stats">
         <div class="stat"><div class="n">100%</div><div class="r">roda local</div></div>
         <div class="stat"><div class="n">0</div><div class="r">dependências obrigatórias</div></div>
-        <div class="stat"><div class="n">43</div><div class="r">testes passando</div></div>
+        <div class="stat"><div class="n">54</div><div class="r">testes passando</div></div>
         <div class="stat"><div class="n">CPF · CNPJ</div><div class="r">dígito verificador real</div></div>
       </div>
     </div>
@@ -252,6 +252,8 @@
         <div class="recurso"><div class="ic">zero deps</div><h3>Núcleo puro</h3><p>Stdlib apenas, inclusive para ler XLSX. Só o YAML é extra opcional.</p></div>
         <div class="recurso"><div class="ic">todas as abas</div><h3>Planilha inteira</h3><p>Valida uma aba escolhida ou todas de uma vez, com um relatório por aba.</p></div>
         <div class="recurso"><div class="ic">entre colunas</div><h3>Regras cruzadas</h3><p>Saída depois da entrada, total igual a base + extra, campo exigido por condição.</p></div>
+        <div class="recurso"><div class="ic">automático</div><h3>Esquema detectado</h3><p>Um botão lê o arquivo e propõe os tipos, com a confiança de cada coluna.</p></div>
+        <div class="recurso"><div class="ic">diff</div><h3>Comparar versões</h3><p>Sobe a versão antiga e a nova: o que entrou, saiu e mudou, célula por célula.</p></div>
       </div>
     </div>
   </section>
@@ -371,6 +373,6 @@ jobs:
 </footer>
 
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
