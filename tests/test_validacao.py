@@ -10,7 +10,8 @@ from planilha_check import cli, esquema, leitores, relatorio, validacao
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXEMPLOS = os.path.join(RAIZ, "examples")
-CSV = os.path.join(EXEMPLOS, "clientes.csv")
+FIXTURES = os.path.join(RAIZ, "tests", "fixtures")
+CSV = os.path.join(FIXTURES, "clientes_sujo.csv")
 SCHEMA = os.path.join(EXEMPLOS, "esquema.json")
 
 
