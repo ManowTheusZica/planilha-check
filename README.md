@@ -90,6 +90,13 @@ planilha-check dados.xlsx --aba "Clientes" --schema esquema.json
 - `opcoes` — lista fechada de valores (aceita `Inativo` para `inativo`)
 - `regex` — formato livre para `texto`
 
+Detectando o esquema a partir do próprio arquivo e comparando duas versões:
+
+```bash
+planilha-check base.csv --sugerir-esquema --saida-esquema esquema.json
+planilha-check base_nova.csv --comparar base_antiga.csv --chave cpf --html mudancas.html
+```
+
 ## O que ele resolve que dá trabalho na mão
 
 - **Codificação**: detecta UTF-8, UTF-8 com BOM, Windows-1252 e Latin-1 sozinho
@@ -122,6 +129,8 @@ python -m venv .venv
 - Regras entre colunas: `comparar` (ordem de datas/números), `exigir_se` (obrigatório por condição) e `soma` (total que precisa fechar)
 - Todas as abas de um `.xlsx`, com uma seção por aba no relatório
 - Relatório HTML sem teto de erros
+- Detector de esquema: lê o arquivo e propõe os tipos, com a confiança de cada coluna
+- Comparação entre duas versões da planilha (adicionadas, removidas, alteradas)
 - Comparação de unicidade normaliza acentos e caixa, mas não corrige erro de digitação
 - O relatório HTML guarda os primeiros 2000 erros para não gerar arquivo de 30 MB
 
