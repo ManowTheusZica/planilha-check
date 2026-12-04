@@ -402,7 +402,7 @@ body.modo-comparar #dif-tabela{display:block}
   .hero-grade{grid-template-columns:1fr;gap:38px}
   .hero-preview{order:2;max-width:520px}
 }
-@media(max-width:640px){ .hero-preview{display:none} }
+@media(max-width:640px){ .hero-preview,.pv-legenda{display:none} }
 
 /* cartao de preview */
 .hero-preview{
