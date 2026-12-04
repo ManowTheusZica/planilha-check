@@ -9,10 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=11">
+<link rel="stylesheet" href="estilo.css?v=13">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23151519'/%3E%3Cpath d='M9 17l4 4 10-10' stroke='%2363d09a' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
 <body>
+<div class="progresso" id="progresso"></div>
 <a class="pular" href="#demo">Pular para a demonstração</a>
 
 <header class="topo">
@@ -32,20 +33,58 @@
 
 <main>
   <section class="hero">
-    <div class="folha">
-      <div class="selo-topo rotulo"><i></i> validador de planilhas · python no navegador</div>
-      <h1>Descubra o que está errado na planilha <em>antes</em> de alguém reclamar.</h1>
-      <p class="lead">Arraste um CSV ou XLSX, diga quais colunas o arquivo deveria ter e receba a lista
-        exata de problemas — linha, coluna e motivo, em português. O arquivo não sai do seu navegador.</p>
-      <div class="acoes-hero">
-        <a class="btn primario" href="#demo">Testar com meu arquivo</a>
-        <a class="btn fantasma" href="#instalar">Ver a CLI</a>
+    <div class="folha hero-grade">
+      <div class="hero-texto">
+        <div class="selo-topo rotulo"><i></i> validador de planilhas · python no navegador</div>
+        <h1>Descubra o que está errado na planilha <em>antes</em> de alguém reclamar.</h1>
+        <p class="lead">Arraste um CSV ou XLSX, diga quais colunas o arquivo deveria ter e receba a lista
+          exata de problemas — linha, coluna e motivo, em português. O arquivo não sai do seu navegador.</p>
+        <div class="acoes-hero">
+          <a class="btn primario" href="#demo">Testar com meu arquivo</a>
+          <a class="btn fantasma" href="#instalar">Ver a CLI</a>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="n">100%</div><div class="r">roda local</div></div>
+          <div class="stat"><div class="n">0</div><div class="r">dependências</div></div>
+          <div class="stat"><div class="n">54</div><div class="r">testes passando</div></div>
+          <div class="stat"><div class="n">8</div><div class="r">abas por arquivo</div></div>
+        </div>
       </div>
-      <div class="stats">
-        <div class="stat"><div class="n">100%</div><div class="r">roda local</div></div>
-        <div class="stat"><div class="n">0</div><div class="r">dependências obrigatórias</div></div>
-        <div class="stat"><div class="n">54</div><div class="r">testes passando</div></div>
-        <div class="stat"><div class="n">CPF · CNPJ</div><div class="r">dígito verificador real</div></div>
+
+      <div class="hero-preview" aria-hidden="true">
+        <div class="preview-barra">
+          <span class="pb-dot"></span><span class="pb-dot"></span><span class="pb-dot"></span>
+          <span class="pb-nome">clientes.csv</span>
+          <span class="pb-tag">validação local</span>
+        </div>
+        <div class="preview-corpo">
+          <div class="preview-veredito">
+            <span class="pv-sinal">!</span>
+            <div>
+              <b>7 erros encontrados</b>
+              <small>3 de 10 linhas com problema</small>
+            </div>
+          </div>
+          <div class="preview-metricas">
+            <div><span>linhas</span><b>10</b></div>
+            <div><span>ok</span><b>7</b></div>
+            <div><span>com erro</span><b class="pv-erro">3</b></div>
+            <div><span>taxa</span><b>70%</b></div>
+          </div>
+          <div class="preview-barras">
+            <div><span>cpf</span><i style="--w:100%"></i><em>3</em></div>
+            <div><span>nascimento</span><i style="--w:33%"></i><em>1</em></div>
+            <div><span>uf</span><i style="--w:33%"></i><em>1</em></div>
+          </div>
+          <div class="preview-linhas">
+            <div><b>5</b><span>cpf</span><em>CPF inválido</em></div>
+            <div><b>5</b><span>uf</span><em>UF inválida</em></div>
+            <div><b>6</b><span>nascimento</span><em>data inválida</em></div>
+          </div>
+        </div>
+        <div class="preview-rodape">
+          <span class="pv-check">nada saiu do navegador</span>
+        </div>
       </div>
     </div>
   </section>
@@ -373,6 +412,6 @@ jobs:
 </footer>
 
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

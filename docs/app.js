@@ -726,6 +726,46 @@ function baixar(nome, conteudo, tipo) {
   setTimeout(function () { URL.revokeObjectURL(link.href); }, 4000);
 }
 
+/* ---------------- acabamento visual ---------------- */
+function melhoriasVisuais() {
+  var barra = document.getElementById("progresso");
+  var topo = document.querySelector(".topo");
+  var reduzido = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function aoRolar() {
+    var raiz = document.documentElement;
+    var total = raiz.scrollHeight - raiz.clientHeight;
+    barra.style.width = (total > 0 ? (raiz.scrollTop / total) * 100 : 0) + "%";
+    topo.classList.toggle("encolhido", raiz.scrollTop > 12);
+  }
+  window.addEventListener("scroll", aoRolar, { passive: true });
+  aoRolar();
+
+  var alvos = document.querySelectorAll(
+    ".cabeca-secao, .passo, .recurso, .painel > .bloco, .terminal, .duas > ul, .stat, .hero-preview, .doc table"
+  );
+  Array.prototype.forEach.call(alvos, function (el, indice) {
+    el.classList.add("reveal");
+    el.style.setProperty("--d", (indice % 6) * 55 + "ms");
+  });
+
+  if (reduzido || !("IntersectionObserver" in window)) {
+    Array.prototype.forEach.call(alvos, function (el) { el.classList.add("on"); });
+    return;
+  }
+
+  var observador = new IntersectionObserver(function (entradas) {
+    entradas.forEach(function (entrada) {
+      if (entrada.isIntersecting) {
+        entrada.target.classList.add("on");
+        observador.unobserve(entrada.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
+
+  Array.prototype.forEach.call(alvos, function (el) { observador.observe(el); });
+}
+
 /* ---------------- inicializacao ---------------- */
 document.addEventListener("DOMContentLoaded", function () {
   iniciarTema();
@@ -837,4 +877,5 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   iniciar();
+  melhoriasVisuais();
 });
