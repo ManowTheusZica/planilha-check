@@ -10,19 +10,26 @@ def _escapar(valor):
     return html.escape("" if valor is None else str(valor), quote=True)
 
 
+def _plural(quantidade, singular, plural):
+    """1 linha / 2 linhas — sem 'linha(s)'."""
+    return "%d %s" % (quantidade, singular if quantidade == 1 else plural)
+
+
 def resumo_texto(resultado, limite=10):
     """Resumo curto para o terminal."""
     linhas = []
     if resultado.colunas_faltando:
         linhas.append("colunas que faltam no arquivo: %s" % ", ".join(resultado.colunas_faltando))
     if resultado.total_erros == 0 and not resultado.colunas_faltando:
-        linhas.append("APROVADO — %d linha(s), nenhum problema encontrado." % resultado.total_linhas)
+        linhas.append("APROVADO — %s, nenhum problema encontrado." % _plural(resultado.total_linhas, "linha", "linhas"))
         return "\n".join(linhas)
 
     linhas.append(
-        "REPROVADO — %d linha(s), %d erro(s) em %d linha(s) (%.1f%% ok)"
-        % (resultado.total_linhas, resultado.total_erros,
-           resultado.linhas_com_erro, resultado.taxa_ok)
+        "REPROVADO — %s, %s em %s (%.1f%% ok)"
+        % (_plural(resultado.total_linhas, "linha", "linhas"),
+           _plural(resultado.total_erros, "erro", "erros"),
+           _plural(resultado.linhas_com_erro, "linha", "linhas"),
+           resultado.taxa_ok)
     )
     for erro in resultado.erros[:limite]:
         linhas.append(
@@ -143,8 +150,9 @@ ESTILO = """
 
 def _secao(resultado, titulo):
     partes = ['<h2>%s</h2>' % _escapar(titulo)]
-    partes.append('<div class="sub">%s · %d linha(s)</div>' % (
-        _escapar(resultado.tabela.codificacao or "xlsx"), resultado.total_linhas))
+    partes.append('<div class="sub">%s · %s</div>' % (
+        _escapar(resultado.tabela.codificacao or "xlsx"),
+        _plural(resultado.total_linhas, "linha", "linhas")))
     if resultado.colunas_faltando:
         partes.append('<div class="falta">Colunas que o esquema espera e o arquivo não tem: <b>%s</b></div>'
                       % _escapar(", ".join(resultado.colunas_faltando)))
@@ -164,11 +172,12 @@ def gerar_html_comparacao(resultado, caminho, titulo=None):
     partes = [
         '<div class="selo %s">%s</div>' % (
             "ok" if not resultado["mudancas"] else "ruim",
-            "SEM MUDANÇAS" if not resultado["mudancas"] else "%d MUDANÇA(S)"
-            % len(resultado["mudancas"])),
+            "SEM MUDANÇAS" if not resultado["mudancas"]
+            else _plural(len(resultado["mudancas"]), "MUDANÇA", "MUDANÇAS").upper()),
         "<h1>%s</h1>" % _escapar(nome),
-        '<p class="sub">%d linha(s) antes · %d depois%s · gerado em %s</p>' % (
-            resultado["linhas_antigas"], resultado["linhas_novas"],
+        '<p class="sub">%s antes · %s depois%s · gerado em %s</p>' % (
+            _plural(resultado["linhas_antigas"], "linha", "linhas"),
+            _plural(resultado["linhas_novas"], "linha", "linhas"),
             " · chave: %s" % _escapar(chave) if chave else " · comparação por posição",
             datetime.datetime.now().strftime("%d/%m/%Y às %H:%M")),
         '<div class="cartoes">'

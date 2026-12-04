@@ -116,12 +116,20 @@ def comparar(antiga, nova, coluna_chave=None):
     }
 
 
+def _s(quantidade, singular, plural):
+    return singular if quantidade == 1 else plural
+
+
 def resumo_texto(resultado, limite=20):
     linhas = [
-        "comparacao: %d linha(s) antes, %d depois"
-        % (resultado["linhas_antigas"], resultado["linhas_novas"]),
-        "  + %d adicionada(s)   - %d removida(s)   ~ %d alterada(s)"
-        % (resultado["adicionadas"], resultado["removidas"], resultado["alteradas"]),
+        "comparacao: %d %s antes, %d depois"
+        % (resultado["linhas_antigas"],
+           "linha" if resultado["linhas_antigas"] == 1 else "linhas",
+           resultado["linhas_novas"]),
+        "  + %d %s   - %d %s   ~ %d %s"
+        % (resultado["adicionadas"], _s(resultado["adicionadas"], "adicionada", "adicionadas"),
+           resultado["removidas"], _s(resultado["removidas"], "removida", "removidas"),
+           resultado["alteradas"], _s(resultado["alteradas"], "alterada", "alteradas")),
     ]
     if resultado["colunas_so_na_antiga"]:
         linhas.append("  colunas que sumiram: %s"
@@ -132,7 +140,8 @@ def resumo_texto(resultado, limite=20):
     mostradas = 0
     for mudanca in resultado["mudancas"]:
         if mostradas >= limite:
-            linhas.append("  ... e mais %d mudanca(s)" % (len(resultado["mudancas"]) - limite))
+            linhas.append("  ... e mais %d %s" % (len(resultado["mudancas"]) - limite,
+                                              "mudanca" if len(resultado["mudancas"]) - limite == 1 else "mudancas"))
             break
         if mudanca["tipo"] == TIPO_ADICIONADA:
             linhas.append("  + linha %d (%s)" % (mudanca["linha"], mudanca["chave"]))

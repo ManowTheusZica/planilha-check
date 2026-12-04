@@ -1,5 +1,11 @@
 nome;cpf;nascimento;salario;uf;email;status
-Ana Paula Souza;529.982.247-25;12/03/1990;4.250,00;SP;ana.souza@exemplo.com;ativo
-Bruno Lima;390.533.447-05;03/02/1985;3.100,50;XX;bruno.exemplo.com;ativo
-Carla Dias;153.509.460-56;31/02/1992;12.000,00;MG;carla@exemplo.com;ATIVO
-Diego Alves;529.982.247-25;07/07/1999;-500,00;RJ;diego@exemplo.com;
+Ana Paula Ribeiro;529.982.247-25;12/03/1990;4.250,00;SP;ana.ribeiro@exemplo.com.br;ativo
+Bruno Costa;390.533.447-05;28/06/1985;3.100,50;RJ;bruno.costa@exemplo.com.br;inativo
+Carla Menezes;153.509.460-56;05/07/1978;R$ 7.890,10;MG;carla.menezes@exemplo.com.br;ativo
+Diego Alves;111.111.111-11;31/02/1985;2.000,00;XX;diego.alves@exemplo;ativo
+Elisa Prado;;1992-11-30;5.400,00;SP;elisa.prado@exemplo.com.br;ativo
+Fábio Nunes;529.982.247-25;01/01/2001;-150,00;PR;fabio.nunes@exemplo.com.br;ativo
+Gabriela Souza;275.484.610-70;18/09/1995;6.120,75;BA;gabriela.souza@exemplo.com.br;inativo
+Henrique Lima;640.560.410-16;02/02/1988;1.980,00;RS;henrique.lima@exemplo.com.br;ativo
+Isabela Rocha;205.419.590-18;23/12/1993;9.300,40;PE;isabela.rocha@exemplo.com.br;ativo
+João Batista;713.204.860-02;07/04/1982;3.750,00;CE;joao.batista@exemplo.com.br;inativo
