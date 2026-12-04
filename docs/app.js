@@ -738,7 +738,15 @@ function melhoriasVisuais() {
     barra.style.width = (total > 0 ? (raiz.scrollTop / total) * 100 : 0) + "%";
     topo.classList.toggle("encolhido", raiz.scrollTop > 12);
   }
-  window.addEventListener("scroll", aoRolar, { passive: true });
+  var aoTopo = document.getElementById("ao-topo");
+  aoTopo.addEventListener("click", function () {
+    window.scrollTo({ top: 0, behavior: reduzido ? "auto" : "smooth" });
+  });
+
+  window.addEventListener("scroll", function () {
+    aoRolar();
+    aoTopo.classList.toggle("on", window.scrollY > 700);
+  }, { passive: true });
   aoRolar();
 
   var alvos = document.querySelectorAll(
