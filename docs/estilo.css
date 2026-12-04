@@ -516,3 +516,11 @@ section{padding-top:64px}
 .ao-topo.on{opacity:1;pointer-events:auto;transform:none}
 .ao-topo:hover{background:var(--verde);color:#fff;border-color:var(--verde)}
 @media(max-width:640px){.ao-topo{right:14px;bottom:14px;width:38px;height:38px}}
+
+/* acabamento da area de resultado */
+.barra .trilho{background:color-mix(in srgb, var(--tinta) 12%, transparent)}
+#busca{padding-left:32px;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23888' stroke-width='1.7'%3E%3Ccircle cx='6' cy='6' r='4.2'/%3E%3Cpath d='M9.2 9.2 13 13'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:10px center}
+#tabela th:first-child,#tabela td:first-child{text-align:right;font-variant-numeric:tabular-nums}
+#tabela tbody tr:hover{background:color-mix(in srgb, var(--verde-claro) 30%, transparent)}
+.tabela-rolagem{scrollbar-width:thin}
