@@ -754,6 +754,17 @@ function melhoriasVisuais() {
     return;
   }
 
+  // primeira tela aparece na hora: nao depende do observer nem do Pyodide
+  function revelarVisiveis() {
+    Array.prototype.forEach.call(alvos, function (el) {
+      if (el.classList.contains("on")) return;
+      var caixa = el.getBoundingClientRect();
+      if (caixa.top < window.innerHeight * 0.96 && caixa.bottom > 0) el.classList.add("on");
+    });
+  }
+  revelarVisiveis();
+  setTimeout(revelarVisiveis, 900);
+
   var observador = new IntersectionObserver(function (entradas) {
     entradas.forEach(function (entrada) {
       if (entrada.isIntersecting) {
