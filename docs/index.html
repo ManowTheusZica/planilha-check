@@ -1,262 +1,259 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-tema="claro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>planilha-check — valide CSV e XLSX no navegador</title>
-<meta name="description" content="Valide planilhas CSV e XLSX contra um esquema, com mensagens em português. Roda Python de verdade no seu navegador, sem enviar o arquivo para servidor nenhum.">
-<style>
-  :root{
-    --fundo:#fbfaf7; --texto:#171a1f; --fraco:#6b7280; --linha:#e3e0d8;
-    --acento:#1a7f4b; --acento-fraco:#e8f3ec; --erro:#b42318; --erro-fraco:#fdf1f0;
-    --card:#ffffff; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{margin:0;background:var(--fundo);color:var(--texto);
-    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    -webkit-font-smoothing:antialiased}
-  a{color:var(--acento)}
-  .folha{max-width:1080px;margin:0 auto;padding:0 24px}
-  .faixa{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--fraco)}
-
-  header.topo{position:sticky;top:0;z-index:20;background:rgba(251,250,247,.9);
-    backdrop-filter:blur(8px);border-bottom:1px solid var(--linha)}
-  .topo .folha{display:flex;align-items:center;justify-content:space-between;height:60px;gap:16px}
-  .marca{font-family:var(--mono);font-size:13px;letter-spacing:-.01em;text-decoration:none;color:var(--texto);font-weight:600}
-  .marca span{color:var(--acento)}
-  nav{display:flex;gap:20px;font-size:13.5px}
-  nav a{color:var(--fraco);text-decoration:none}
-  nav a:hover{color:var(--texto)}
-
-  .hero{padding:72px 0 44px;border-bottom:1px solid var(--linha)}
-  .hero h1{font-size:clamp(34px,5.2vw,58px);line-height:1.04;letter-spacing:-.035em;margin:16px 0 18px;max-width:19ch}
-  .hero h1 em{font-style:normal;color:var(--acento)}
-  .hero p{font-size:18px;color:var(--fraco);max-width:58ch;margin:0 0 26px}
-  .selos{display:flex;flex-wrap:wrap;gap:8px}
-  .selo{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;
-    border:1px solid var(--linha);border-radius:999px;padding:5px 11px;color:var(--fraco);background:var(--card)}
-
-  section{padding:56px 0;border-bottom:1px solid var(--linha)}
-  h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.02em;margin:0 0 8px}
-  .sub{color:var(--fraco);margin:0 0 28px;max-width:62ch}
-
-  .painel{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
-  @media(max-width:900px){.painel{grid-template-columns:1fr}}
-  .bloco{border:1px solid var(--linha);border-radius:12px;background:var(--card);overflow:hidden}
-  .bloco > .cabeca{display:flex;align-items:center;justify-content:space-between;gap:10px;
-    padding:11px 14px;border-bottom:1px solid var(--linha);background:#fcfbf8}
-  .bloco > .corpo{padding:14px}
-
-  .solta{border:1.5px dashed #cfcabf;border-radius:10px;padding:26px 18px;text-align:center;
-    cursor:pointer;transition:.15s;background:#fdfcfa}
-  .solta:hover,.solta.ativo{border-color:var(--acento);background:var(--acento-fraco)}
-  .solta strong{display:block;font-size:15px;margin-bottom:4px}
-  .solta small{color:var(--fraco)}
-  .arquivo{display:none;margin-top:12px;align-items:center;gap:10px;font-family:var(--mono);font-size:12.5px}
-  .arquivo.on{display:flex}
-  .arquivo b{font-weight:600}
-
-  textarea{width:100%;min-height:236px;resize:vertical;border:1px solid var(--linha);border-radius:8px;
-    padding:12px;font:12.5px/1.55 var(--mono);background:#fdfcfa;color:var(--texto);tab-size:2}
-  textarea:focus{outline:2px solid var(--acento-fraco);border-color:var(--acento)}
-
-  .acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-  button{font:inherit;font-size:14px;border-radius:9px;padding:10px 18px;cursor:pointer;border:1px solid var(--linha);
-    background:var(--card);color:var(--texto);transition:.15s}
-  button:hover:not(:disabled){border-color:#c9c3b6}
-  button.principal{background:var(--texto);color:#fff;border-color:var(--texto)}
-  button.principal:hover:not(:disabled){background:#000}
-  button:disabled{opacity:.45;cursor:not-allowed}
-
-  .estado{font-family:var(--mono);font-size:12px;color:var(--fraco);margin-top:12px;min-height:18px}
-  .estado.erro{color:var(--erro)}
-
-  .resultado{display:none;margin-top:22px}
-  .resultado.on{display:block}
-  .cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;margin-bottom:18px}
-  .cartao{border:1px solid var(--linha);border-radius:10px;background:var(--card);padding:12px 14px}
-  .cartao .rotulo{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--fraco)}
-  .cartao .valor{font-size:26px;font-weight:650;letter-spacing:-.02em;margin-top:2px}
-  .veredito{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;
-    letter-spacing:.1em;text-transform:uppercase;padding:6px 12px;border-radius:999px;margin-bottom:14px}
-  .veredito.ok{background:var(--acento-fraco);color:var(--acento)}
-  .veredito.ruim{background:var(--erro-fraco);color:var(--erro)}
-
-  .barra{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13px}
-  .barra .nome{width:130px;font-family:var(--mono);font-size:11.5px;color:var(--fraco)}
-  .barra .trilho{flex:1;height:6px;background:#eceae4;border-radius:3px;overflow:hidden}
-  .barra .cheio{display:block;height:100%;background:var(--erro)}
-  .barra .num{width:40px;text-align:right;font-variant-numeric:tabular-nums;color:var(--fraco);font-size:12px}
-
-  table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13.5px;background:var(--card)}
-  th{text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
-    color:var(--fraco);padding:9px 12px;border-bottom:1px solid var(--linha)}
-  td{padding:9px 12px;border-bottom:1px solid #f2f0ea;vertical-align:top}
-  td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--fraco);width:66px}
-  td.m{font-family:var(--mono);font-size:12px}
-
-  pre{background:#14161a;color:#e6e4dd;padding:16px 18px;border-radius:10px;overflow:auto;
-    font:12.5px/1.7 var(--mono);margin:0}
-  pre .c{color:#8b93a1}
-  .grade2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-  @media(max-width:820px){.grade2{grid-template-columns:1fr}}
-  ul.limpa{list-style:none;padding:0;margin:0}
-  ul.limpa li{padding:9px 0;border-bottom:1px solid var(--linha);font-size:14.5px;color:#333}
-  ul.limpa li:last-child{border:0}
-  ul.limpa li b{font-family:var(--mono);font-size:12.5px;color:var(--acento)}
-
-  footer{padding:34px 0 60px;color:var(--fraco);font-size:13px}
-  footer a{color:var(--fraco)}
-  .pular{position:absolute;left:-9999px}
-  .pular:focus{left:12px;top:12px;background:#fff;padding:8px 12px;border-radius:6px;z-index:99}
-</style>
+<title>planilha-check — saiba o que está errado na planilha antes de alguém reclamar</title>
+<meta name="description" content="Valide CSV e XLSX contra um esquema, com mensagens em português. Roda Python de verdade no navegador: o arquivo não sai da sua máquina.">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23151519'/%3E%3Cpath d='M9 17l4 4 10-10' stroke='%2363d09a' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
 <body>
-<a class="pular" href="#demo">Ir para a demonstração</a>
+<a class="pular" href="#demo">Pular para a demonstração</a>
 
 <header class="topo">
   <div class="folha">
-    <a class="marca" href="#">planilha<span>-check</span></a>
+    <a class="marca" href="#"><span class="ponto"></span>planilha<span>-check</span></a>
     <nav>
       <a href="#demo">Demo</a>
-      <a href="#como">Como usar</a>
+      <a href="#como">Como funciona</a>
       <a href="#instalar">Instalar</a>
       <a href="#limites">Limites</a>
-      <a href="https://github.com/ManowTheusZica/planilha-check">GitHub</a>
+      <a class="gh" href="https://github.com/ManowTheusZica/planilha-check" target="_blank" rel="noopener">GitHub ↗</a>
+      <button class="tema" id="tema" type="button" aria-label="Alternar tema" title="Alternar tema">◐</button>
     </nav>
   </div>
 </header>
 
-<div class="folha">
+<main>
   <section class="hero">
-    <div class="faixa">validador de planilhas · python no navegador</div>
-    <h1>Descubra o que está errado na planilha <em>antes</em> de alguém reclamar.</h1>
-    <p>Arraste um CSV ou XLSX, diga quais colunas o arquivo deveria ter e receba a lista exata
-       de problemas — linha, coluna e motivo, em português. O arquivo não sai do seu navegador.</p>
-    <div class="selos">
-      <span class="selo">CPF e CNPJ validados</span>
-      <span class="selo">decimal 1.234,56</span>
-      <span class="selo">data dd/mm/aaaa</span>
-      <span class="selo">encoding automático</span>
-      <span class="selo">zero dependências</span>
+    <div class="folha">
+      <div class="selo-topo rotulo"><i></i> validador de planilhas · python no navegador</div>
+      <h1>Descubra o que está errado na planilha <em>antes</em> de alguém reclamar.</h1>
+      <p class="lead">Arraste um CSV ou XLSX, diga quais colunas o arquivo deveria ter e receba a lista
+        exata de problemas — linha, coluna e motivo, em português. O arquivo não sai do seu navegador.</p>
+      <div class="acoes-hero">
+        <a class="btn primario" href="#demo">Testar com meu arquivo</a>
+        <a class="btn fantasma" href="#instalar">Ver a CLI</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="n">100%</div><div class="r">roda local</div></div>
+        <div class="stat"><div class="n">0</div><div class="r">dependências obrigatórias</div></div>
+        <div class="stat"><div class="n">31</div><div class="r">testes passando</div></div>
+        <div class="stat"><div class="n">CPF · CNPJ</div><div class="r">dígito verificador real</div></div>
+      </div>
     </div>
   </section>
 
   <section id="demo">
-    <h2>Teste aqui, com o seu arquivo</h2>
-    <p class="sub">Roda o pacote Python de verdade dentro do navegador via WebAssembly. Nenhum upload,
-       nenhum servidor, nenhum log de terceiro.</p>
+    <div class="folha">
+      <div class="cabeca-secao">
+        <div>
+          <div class="rotulo">01 — demonstração</div>
+          <h2>Teste aqui, com o seu arquivo</h2>
+        </div>
+        <p>O Python roda dentro da aba via WebAssembly. Nenhum upload, nenhum servidor, nenhum log.</p>
+      </div>
 
-    <div class="painel">
-      <div class="bloco">
-        <div class="cabeca"><span class="faixa">1 · arquivo</span><span class="faixa" id="tam">—</span></div>
-        <div class="corpo">
-          <div class="solta" id="solta" tabindex="0" role="button">
-            <strong>Arraste o CSV ou XLSX aqui</strong>
-            <small>ou clique para escolher · aceita ; , tab e | </small>
-            <input type="file" id="campo" accept=".csv,.txt,.tsv,.xlsx" hidden>
+      <div class="painel">
+        <div class="bloco">
+          <div class="topo-bloco">
+            <span class="rotulo">1 · arquivo</span>
+            <span class="rotulo" id="tam">—</span>
           </div>
-          <div class="arquivo" id="info"><b id="nome"></b><span id="linhas"></span></div>
-          <div class="acoes">
-            <button id="exemplo">Usar arquivo de exemplo</button>
+          <div class="corpo">
+            <div class="solta" id="solta" tabindex="0" role="button" aria-label="Escolher arquivo CSV ou XLSX">
+              <span class="icone">⇩</span>
+              <strong>Arraste o CSV ou XLSX aqui</strong>
+              <small>ou clique para escolher · aceita ; , tab e | · detecta encoding</small>
+              <input type="file" id="campo" accept=".csv,.txt,.tsv,.xlsx" hidden>
+            </div>
+            <div class="chip" id="info"></div>
+            <div class="rodape-acao">
+              <button class="btn fantasma pequeno" id="exemplo" type="button">Usar exemplo</button>
+              <span class="rotulo" id="formato-detectado"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bloco">
+          <div class="topo-bloco">
+            <span class="rotulo">2 · esquema esperado</span>
+            <div class="abas" role="tablist">
+              <button role="tab" id="aba-form" aria-selected="true" aria-controls="painel-form" type="button">Formulário</button>
+              <button role="tab" id="aba-json" aria-selected="false" aria-controls="painel-json" type="button">JSON</button>
+            </div>
+          </div>
+          <div class="corpo">
+            <div class="constructor on" id="painel-form">
+              <div class="linha-col" style="border-bottom:1px solid var(--linha);padding-bottom:6px">
+                <span class="rotulo">coluna</span>
+                <span class="rotulo">tipo</span>
+                <span class="rotulo">obrig.</span>
+                <span class="rotulo">único</span>
+                <span></span>
+              </div>
+              <div id="colunas"></div>
+              <div class="rodape-form">
+                <button class="btn fantasma pequeno" id="add-col" type="button">+ coluna</button>
+                <button class="btn fantasma pequeno" id="modelo" type="button">Restaurar modelo</button>
+              </div>
+            </div>
+            <div id="painel-json">
+              <textarea id="esquema" spellcheck="false" aria-label="Esquema em JSON"></textarea>
+            </div>
+            <div class="rodape-acao">
+              <div class="status" id="estado" aria-live="polite"><span class="pulso"></span>carregando o Python…</div>
+              <button class="btn primario" id="rodar" type="button" disabled>Validar arquivo</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="bloco">
-        <div class="cabeca"><span class="faixa">2 · esquema esperado</span><span class="faixa">JSON</span></div>
-        <div class="corpo">
-          <textarea id="esquema" spellcheck="false" aria-label="Esquema em JSON"></textarea>
-          <div class="acoes">
-            <button id="modelo">Restaurar modelo</button>
-            <button class="principal" id="rodar" disabled>Validar arquivo</button>
+      <div id="resultado" aria-live="polite">
+        <div class="veredito" id="veredito">
+          <span class="sinal" id="sinal">!</span>
+          <span class="txt"><b id="titulo-veredito"></b><span id="sub-veredito"></span></span>
+        </div>
+
+        <div class="metricas" id="metricas"></div>
+        <div class="barras" id="barras"></div>
+
+        <div class="ferramentas">
+          <input type="search" id="busca" placeholder="Filtrar por coluna, valor ou problema…" aria-label="Filtrar erros">
+          <select id="filtro-coluna" aria-label="Filtrar por coluna"><option value="">todas as colunas</option></select>
+          <button class="btn fantasma pequeno" id="baixarhtml" type="button">Baixar HTML</button>
+          <button class="btn fantasma pequeno" id="baixarjson" type="button">Baixar JSON</button>
+          <button class="btn fantasma pequeno" id="copiarcli" type="button">Copiar comando</button>
+        </div>
+
+        <div class="tabela-envolucro">
+          <div class="tabela-rolagem">
+            <table id="tabela">
+              <thead><tr><th>Linha</th><th>Coluna</th><th>Valor</th><th>Problema</th></tr></thead>
+              <tbody></tbody>
+            </table>
           </div>
-          <div class="estado" id="estado">carregando o Python…</div>
         </div>
       </div>
-    </div>
-
-    <div class="resultado" id="resultado">
-      <div class="veredito" id="veredito"></div>
-      <div class="cartoes" id="cartoes"></div>
-      <div id="barras"></div>
-      <div class="acoes">
-        <button id="baixarhtml">Baixar relatório HTML</button>
-        <button id="baixarjson">Baixar JSON</button>
-        <button id="copiarcli">Copiar comando da CLI</button>
-      </div>
-      <table id="tabela">
-        <thead><tr><th>Linha</th><th>Coluna</th><th>Valor</th><th>Problema</th></tr></thead>
-        <tbody></tbody>
-      </table>
     </div>
   </section>
 
   <section id="como">
-    <h2>O que ele pega que dá trabalho na mão</h2>
-    <div class="grade2">
-      <div class="bloco"><div class="corpo">
-        <ul class="limpa">
-          <li><b>encoding</b> UTF-8, BOM, Windows-1252 e Latin-1, sem você configurar nada</li>
-          <li><b>separador</b> descobre sozinho entre ; , tab e |</li>
-          <li><b>número</b> 1.234,56 não vira 1.234 nem 123456</li>
-          <li><b>data</b> 31/02 é rejeitada, não convertida em 3 de março</li>
-        </ul>
-      </div></div>
-      <div class="bloco"><div class="corpo">
-        <ul class="limpa">
-          <li><b>cpf / cnpj</b> dígito verificador de verdade, não só tamanho</li>
-          <li><b>único</b> compara CPF por dígitos, ignora máscara</li>
-          <li><b>lista fechada</b> aceita "Inativo" para "inativo"</li>
-          <li><b>saída</b> terminal, HTML, JSON e exit code para CI</li>
-        </ul>
-      </div></div>
+    <div class="folha">
+      <div class="cabeca-secao">
+        <div>
+          <div class="rotulo">02 — como funciona</div>
+          <h2>Três passos, nenhum código</h2>
+        </div>
+      </div>
+      <div class="passos">
+        <div class="passo">
+          <div class="num">passo 01</div>
+          <h3>Descreva o arquivo</h3>
+          <p>Liste as colunas, o tipo de cada uma e o que é obrigatório. No site é formulário; na CLI é um JSON.</p>
+        </div>
+        <div class="passo">
+          <div class="num">passo 02</div>
+          <h3>Rode a validação</h3>
+          <p>O motor lê o arquivo do jeito que ele veio: latin-1 do Excel antigo, separador por ponto e vírgula, data em dd/mm/aaaa.</p>
+        </div>
+        <div class="passo">
+          <div class="num">passo 03</div>
+          <h3>Receba a lista</h3>
+          <p>Cada problema vem com linha, coluna, valor e motivo. Exporta em HTML para mandar no e-mail e JSON para pipeline.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="folha">
+      <div class="cabeca-secao">
+        <div>
+          <div class="rotulo">03 — o que ele pega</div>
+          <h2>O trabalho que ninguém quer fazer à mão</h2>
+        </div>
+        <p>Regras pensadas no arquivo real brasileiro, não no CSV de tutorial.</p>
+      </div>
+      <div class="grade-recursos">
+        <div class="recurso"><div class="ic">encoding</div><h3>Codificação automática</h3><p>UTF-8, UTF-8 com BOM, Windows-1252 e Latin-1 sem você configurar nada.</p></div>
+        <div class="recurso"><div class="ic">separador</div><h3>Separador detectado</h3><p>Descobre sozinho entre ponto e vírgula, vírgula, tabulação e pipe.</p></div>
+        <div class="recurso"><div class="ic">1.234,56</div><h3>Número brasileiro</h3><p>Não vira 1.234 nem 123456. Aceita R$ e parênteses contábeis.</p></div>
+        <div class="recurso"><div class="ic">dd/mm/aaaa</div><h3>Data de verdade</h3><p>31/02 é rejeitada, não convertida silenciosamente em 3 de março.</p></div>
+        <div class="recurso"><div class="ic">cpf · cnpj</div><h3>Dígito verificador</h3><p>Valida o cálculo, não só o tamanho. Aceita com ou sem máscara.</p></div>
+        <div class="recurso"><div class="ic">único</div><h3>Duplicidade</h3><p>Compara CPF por dígitos e texto sem acento, apontando as duas linhas.</p></div>
+        <div class="recurso"><div class="ic">saída</div><h3>Quatro formatos</h3><p>Terminal, HTML autocontido, JSON e exit code 0/1/2 para rodar em CI.</p></div>
+        <div class="recurso"><div class="ic">zero deps</div><h3>Núcleo puro</h3><p>Stdlib apenas. openpyxl e PyYAML são extras opcionais.</p></div>
+      </div>
     </div>
   </section>
 
   <section id="instalar">
-    <h2>Rodando no seu computador</h2>
-    <p class="sub">O site é a vitrine. O motor é uma biblioteca de zero dependências que roda no terminal
-       e em pipeline.</p>
-    <pre><span class="c"># instalar (o núcleo não tem dependência nenhuma)</span>
+    <div class="folha">
+      <div class="cabeca-secao">
+        <div>
+          <div class="rotulo">04 — no seu computador</div>
+          <h2>O site é a vitrine. O motor é uma CLI.</h2>
+        </div>
+        <p>Mesmo pacote que roda aqui, disponível no PyPI.</p>
+      </div>
+      <div class="terminal">
+        <div class="barra-topo"><i></i><i></i><i></i><span>~/projetos</span></div>
+        <pre><span class="c"># instalar (núcleo sem dependência nenhuma)</span>
 pip install planilha-check
 
 <span class="c"># validar</span>
 planilha-check clientes.csv --schema esquema.json --html relatorio.html
 
-<span class="c"># no Excel, escolhendo a aba</span>
+<span class="c"># Excel, escolhendo a aba</span>
 planilha-check dados.xlsx --aba Clientes --schema esquema.json
 
-<span class="c"># códigos de saída: 0 aprovado · 1 reprovado · 2 erro de esquema</span></pre>
-  </section>
-
-  <section id="limites">
-    <h2>Limites que eu assumo</h2>
-    <div class="grade2">
-      <div class="bloco"><div class="corpo">
-        <ul class="limpa">
-          <li><b>uma aba</b> lê a primeira do XLSX; use --aba para escolher outra</li>
-          <li><b>sem regra cruzada</b> não valida "saída depois da entrada"</li>
-        </ul>
-      </div></div>
-      <div class="bloco"><div class="corpo">
-        <ul class="limpa">
-          <li><b>xlsx completo</b> no navegador depende de baixar o openpyxl (uns segundos)</li>
-          <li><b>2000 erros</b> é o teto do relatório HTML, para não gerar 30 MB</li>
-        </ul>
-      </div></div>
+<span class="c"># saída: 0 aprovado · 1 reprovado · 2 erro de esquema</span>
+<span class="g">REPROVADO — 10 linha(s), 7 erro(s) em 3 linha(s) (70.0% ok)</span></pre>
+      </div>
     </div>
   </section>
 
-  <footer>
-    planilha-check · MIT · <a href="https://github.com/ManowTheusZica/planilha-check">código no GitHub</a> ·
-    <a href="https://pypi.org/project/planilha-check/">PyPI</a><br>
-    O Python roda no seu navegador via Pyodide. Nada é enviado para servidor.
-  </footer>
-</div>
+  <section id="limites">
+    <div class="folha">
+      <div class="cabeca-secao">
+        <div>
+          <div class="rotulo">05 — limites</div>
+          <h2>O que ele ainda não faz</h2>
+        </div>
+        <p>Ferramenta boa diz o que não cobre.</p>
+      </div>
+      <div class="duas">
+        <ul class="lista-limpa">
+          <li><b>aba única</b> lê a primeira aba do XLSX; use <code>--aba</code> para escolher outra</li>
+          <li><b>sem cruzamento</b> não valida “saída depois da entrada” entre colunas</li>
+        </ul>
+        <ul class="lista-limpa">
+          <li><b>xlsx no site</b> baixa o openpyxl sob demanda, cerca de 2 segundos</li>
+          <li><b>teto de 2000</b> erros no HTML, para não gerar arquivo de 30 MB</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="folha">
+    <div class="linha-final">
+      <div>planilha-check · MIT · feito por <a href="https://github.com/ManowTheusZica">Matheus Mendes</a></div>
+      <div><a href="https://github.com/ManowTheusZica/planilha-check" target="_blank" rel="noopener">Código</a> ·
+        <a href="https://pypi.org/project/planilha-check/" target="_blank" rel="noopener">PyPI</a> ·
+        <a href="https://github.com/ManowTheusZica/planilha-check/issues" target="_blank" rel="noopener">Problemas</a></div>
+    </div>
+  </div>
+</footer>
 
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

@@ -29,5 +29,5 @@ def test_copias_do_site_estao_sincronizadas():
 
 
 def test_site_tem_os_arquivos_minimos():
-    for nome in ("index.html", "app.js", ".nojekyll"):
+    for nome in ("index.html", "app.js", "estilo.css", ".nojekyll"):
         assert os.path.exists(os.path.join(RAIZ, "docs", nome)), "falta docs/" + nome
