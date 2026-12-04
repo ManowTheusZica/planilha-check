@@ -642,6 +642,31 @@ async function carregarModelo(nome) {
   }
 }
 
+function copiarTexto(texto) {
+  return new Promise(function (resolver) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(function () { resolver(true); },
+        function () { resolver(copiarNaMarra(texto)); });
+    } else {
+      resolver(copiarNaMarra(texto));
+    }
+  });
+}
+
+function copiarNaMarra(texto) {
+  var area = document.createElement("textarea");
+  area.value = texto;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.top = "-1000px";
+  document.body.appendChild(area);
+  area.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(area);
+  return ok;
+}
+
 /* ---------------- compartilhar esquema ---------------- */
 function base64Url(texto) {
   var codificado = btoa(unescape(encodeURIComponent(texto)));
@@ -660,10 +685,9 @@ function compartilhar() {
     estado("o esquema ficou grande para caber no link.", true);
     return;
   }
-  navigator.clipboard.writeText(url).then(function () {
-    estado("link do esquema copiado.");
-  }).catch(function () {
-    estado("copie manualmente: " + url);
+  copiarTexto(url).then(function (ok) {
+    estado(ok ? "link do esquema copiado." : "não deu para copiar — o link está no endereço do navegador.");
+    if (!ok) location.hash = url.split("#")[1];
   });
 }
 
@@ -783,11 +807,10 @@ document.addEventListener("DOMContentLoaded", function () {
     if (item) usarAntigo(item.name, new Uint8Array(await item.arrayBuffer()));
   });
   tratarSolta($("solta-antiga"), "antigo");
-  $("copiar-yaml").addEventListener("click", function () {
-    navigator.clipboard.writeText($("yaml-ci").textContent).then(function () {
-      $("copiar-yaml").textContent = "copiado";
-      setTimeout(function () { $("copiar-yaml").textContent = "copiar"; }, 1600);
-    });
+  $("copiar-yaml").addEventListener("click", async function () {
+    var ok = await copiarTexto($("yaml-ci").textContent);
+    $("copiar-yaml").textContent = ok ? "copiado" : "selecione e copie";
+    setTimeout(function () { $("copiar-yaml").textContent = "copiar"; }, 1800);
   });
   $("aba").addEventListener("change", function () { if (ultimoResultado) validar(); });
   $("busca").addEventListener("input", function () { visiveis = PAGINA; desenharTabela(); });
@@ -809,12 +832,8 @@ document.addEventListener("DOMContentLoaded", function () {
   $("copiarcli").addEventListener("click", async function () {
     var comando = "planilha-check " + (arquivo ? arquivo.nome : "dados.csv") +
       " --schema esquema.json --html relatorio.html";
-    try {
-      await navigator.clipboard.writeText(comando);
-      estado("comando copiado.");
-    } catch (e) {
-      estado("copie: " + comando);
-    }
+    var ok = await copiarTexto(comando);
+    estado(ok ? "comando copiado." : "copie: " + comando);
   });
 
   iniciar();
