@@ -9,11 +9,11 @@ from .esquema import TIPOS
 
 
 _MENSAGEM_TIPO = {
-    "inteiro": "nao e' um numero inteiro valido",
-    "decimal": "nao e' um numero valido",
-    "moeda": "nao e' um valor em reais valido",
-    "data": "data invalida (use dd/mm/aaaa)",
-    "booleano": "nao e' sim/nao valido",
+    "inteiro": "não é um número inteiro válido",
+    "decimal": "não é um número válido",
+    "moeda": "não é um valor em reais válido",
+    "data": "data inválida (use dd/mm/aaaa)",
+    "booleano": "não é sim/não válido",
 }
 
 
@@ -104,20 +104,20 @@ def _validar_tipo(coluna, valor):
     texto = valores.limpar_texto(valor)
     if tipo == "texto":
         if coluna.min_len is not None and len(str(texto)) < int(coluna.min_len):
-            return False, "menor que o minimo de %s caracteres" % coluna.min_len
+            return False, "menor que o mínimo de %s caracteres" % coluna.min_len
         if coluna.max_len is not None and len(str(texto)) > int(coluna.max_len):
-            return False, "maior que o maximo de %s caracteres" % coluna.max_len
+            return False, "maior que o máximo de %s caracteres" % coluna.max_len
         if coluna.regex and not re.match(coluna.regex, str(texto)):
-            return False, "nao segue o formato esperado (%s)" % coluna.regex
+            return False, "não segue o formato esperado (%s)" % coluna.regex
         return True, ""
 
     try:
         if tipo in ("inteiro", "decimal", "moeda"):
             numero = valores.parse_inteiro(texto) if tipo == "inteiro" else valores.parse_decimal(texto)
             if coluna.minimo is not None and numero < float(coluna.minimo):
-                return False, "menor que o minimo permitido (%s)" % coluna.minimo
+                return False, "menor que o mínimo permitido (%s)" % coluna.minimo
             if coluna.maximo is not None and numero > float(coluna.maximo):
-                return False, "maior que o maximo permitido (%s)" % coluna.maximo
+                return False, "maior que o máximo permitido (%s)" % coluna.maximo
             return True, ""
         if tipo == "data":
             valores.parse_data(texto)
@@ -126,24 +126,24 @@ def _validar_tipo(coluna, valor):
             valores.parse_booleano(texto)
             return True, ""
     except ValueError:
-        return False, _MENSAGEM_TIPO.get(tipo, "valor invalido")
+        return False, _MENSAGEM_TIPO.get(tipo, "valor inválido")
 
     if tipo == "cpf" and not valores.validar_cpf(texto):
-        return False, "CPF invalido"
+        return False, "CPF inválido"
     if tipo == "cnpj" and not valores.validar_cnpj(texto):
-        return False, "CNPJ invalido"
+        return False, "CNPJ inválido"
     if tipo == "cpf_cnpj" and not (valores.validar_cpf(texto) or valores.validar_cnpj(texto)):
-        return False, "CPF ou CNPJ invalido"
+        return False, "CPF ou CNPJ inválido"
     if tipo == "email" and not valores.validar_email(texto):
-        return False, "e-mail invalido"
+        return False, "e-mail inválido"
     if tipo == "uf" and not valores.validar_uf(texto):
-        return False, "UF invalida"
+        return False, "UF inválida"
     if tipo == "cep" and not valores.validar_cep(texto):
-        return False, "CEP invalido"
+        return False, "CEP inválido"
     if tipo == "telefone" and not valores.validar_telefone(texto):
-        return False, "telefone invalido"
+        return False, "telefone inválido"
     if tipo == "placa" and not valores.validar_placa(texto):
-        return False, "placa invalida"
+        return False, "placa inválida"
 
     if coluna.opcoes:
         permitidos = [valores.sem_acento(o).lower() for o in coluna.opcoes]
@@ -178,7 +178,7 @@ def validar(tabela, esquema):
 
             if texto == "":
                 if coluna.obrigatorio:
-                    erros.append(Erro(numero, nome, bruto, "campo obrigatorio vazio"))
+                    erros.append(Erro(numero, nome, bruto, "campo obrigatório vazio"))
                 continue
 
             ok, mensagem = _validar_tipo(coluna, bruto)
@@ -191,7 +191,7 @@ def validar(tabela, esquema):
                 if chave in vistos:
                     erros.append(Erro(
                         numero, nome, bruto,
-                        "valor repetido (ja' apareceu na linha %d)" % vistos[chave],
+                        "valor repetido (apareceu primeiro na linha %d)" % vistos[chave],
                     ))
                 else:
                     vistos[chave] = numero

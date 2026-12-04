@@ -195,7 +195,7 @@ function desenhar(dados) {
   } else {
     corpo.innerHTML = erros.slice(0, 400).map((e) =>
       "<tr><td class='n'>" + e.linha + "</td><td class='m'>" + escapar(e.coluna) +
-      "</td><td class='m'>" + escapar(e.valor) + "</td><td>" + escapar(e.mensagem) + "</td></tr>"
+      "</td><td class='m'>" + (e.valor === "" ? '<span style="color:#9ca3af;font-style:italic">(vazio)</span>' : escapar(e.valor)) + "</td><td>" + escapar(e.mensagem) + "</td></tr>"
     ).join("") + (erros.length > 400
       ? '<tr><td colspan="4" style="color:#6b7280">Mostrando 400 de ' + erros.length + " erros. Baixe o HTML para ver todos.</td></tr>"
       : "");

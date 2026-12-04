@@ -84,9 +84,9 @@ def test_validacao_encontra_os_erros_esperados():
     # CPF repetido na linha 5
     assert any(e.linha == 5 and e.coluna == "cpf" and "repetido" in e.mensagem for e in resultado.erros)
     # obrigatorios vazios na linha 6
-    assert any(e.linha == 6 and e.coluna == "cpf" and "obrigatorio" in e.mensagem for e in resultado.erros)
+    assert any(e.linha == 6 and e.coluna == "cpf" and "obrigat" in e.mensagem for e in resultado.erros)
     # salario negativo na linha 7
-    assert any(e.linha == 7 and e.coluna == "salario" and "minimo" in e.mensagem for e in resultado.erros)
+    assert any(e.linha == 7 and e.coluna == "salario" and "mínimo" in e.mensagem for e in resultado.erros)
 
 
 def test_linhas_ok_e_taxa():
@@ -122,7 +122,7 @@ def test_relatorio_html_gerado(tmp_path):
     relatorio.gerar_html(resultado, destino)
     conteudo = open(destino, encoding="utf-8").read()
     assert "<!DOCTYPE html>" in conteudo
-    assert "CPF invalido" in conteudo
+    assert "CPF inválido" in conteudo
     assert "linhas com erro" in conteudo.lower()
 
 
