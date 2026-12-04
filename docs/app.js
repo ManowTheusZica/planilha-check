@@ -231,6 +231,10 @@ async function iniciar() {
       "    with open('/tmp/relatorio.html', 'r', encoding='utf-8') as f:",
       "        return f.read()",
       "",
+      "def _colunas(caminho, aba=None):",
+      "    tabela = leitores.ler(caminho, aba=aba)",
+      "    return json.dumps(list(tabela.cabecalho), ensure_ascii=False)",
+      "",
       "def _sugerir(caminho, aba=None):",
       "    from planilha_check import detector",
       "    tabela = leitores.ler(caminho, aba=aba)",
@@ -270,6 +274,21 @@ function usarArquivo(nome, bytes) {
   $("rodar").disabled = !pyodide;
   $("resultado").classList.remove("on");
   prepararAbas(nome, bytes);
+  atualizarChaves();
+}
+
+function atualizarChaves() {
+  if (!pyodide || !arquivo) return;
+  try {
+    var caminho = caminhoDoArquivo();
+    pyodide.FS.writeFile(caminho, arquivo.bytes);
+    var aba = $("escolha-aba").classList.contains("on") ? $("aba").value : null;
+    var lista = JSON.parse(pyodide.runPython(
+      "_colunas(" + JSON.stringify(caminho) + ", " + (aba ? JSON.stringify(aba) : "None") + ")"));
+    preencherChaves({ colunas_arquivo: lista });
+  } catch (erro) {
+    /* arquivo ainda invalido: deixa as chaves do esquema */
+  }
 }
 
 function prepararAbas(nome, bytes) {
