@@ -22,7 +22,7 @@ REPROVADO — 6 linha(s), 8 erro(s) em 5 linha(s) (16.7% ok)
 
 ```bash
 pip install planilha-check            # núcleo, sem dependências
-pip install "planilha-check[xlsx]"    # para ler .xlsx (openpyxl)
+pip install planilha-check             # le .xlsx sem dependencia nenhuma
 pip install "planilha-check[yaml]"    # para esquema em .yaml (PyYAML)
 ```
 
@@ -34,6 +34,13 @@ planilha-check clientes.csv --schema esquema.json --html relatorio.html
 
 Códigos de saída: `0` aprovado, `1` reprovado, `2` erro de leitura ou de esquema. Dá para usar
 direto em pipeline de CI ou em `.bat` no Windows.
+
+Validando todas as abas de uma planilha:
+
+```bash
+planilha-check dados.xlsx --todas-abas --schema esquema.json --html relatorio.html
+planilha-check dados.xlsx --listar-abas
+```
 
 Abrindo um `.xlsx` com várias abas:
 
@@ -112,8 +119,9 @@ python -m venv .venv
 
 ## Limites conhecidos
 
-- Lê a primeira aba do `.xlsx` por padrão; use `--aba` para escolher outra
-- Não valida regra entre colunas (ex.: `data_saida > data_entrada`)
+- Regras entre colunas: `comparar` (ordem de datas/números), `exigir_se` (obrigatório por condição) e `soma` (total que precisa fechar)
+- Todas as abas de um `.xlsx`, com uma seção por aba no relatório
+- Relatório HTML sem teto de erros
 - Comparação de unicidade normaliza acentos e caixa, mas não corrige erro de digitação
 - O relatório HTML guarda os primeiros 2000 erros para não gerar arquivo de 30 MB
 

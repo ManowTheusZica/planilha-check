@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=4">
+<link rel="stylesheet" href="estilo.css?v=6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23151519'/%3E%3Cpath d='M9 17l4 4 10-10' stroke='%2363d09a' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -22,7 +22,7 @@
       <a href="#demo">Demo</a>
       <a href="#como">Como funciona</a>
       <a href="#instalar">Instalar</a>
-      <a href="#limites">Limites</a>
+      <a href="#regras">Regras</a>
       <a class="gh" href="https://github.com/ManowTheusZica/planilha-check" target="_blank" rel="noopener">GitHub ↗</a>
       <button class="tema" id="tema" type="button" aria-label="Alternar tema" title="Alternar tema">◐</button>
     </nav>
@@ -43,7 +43,7 @@
       <div class="stats">
         <div class="stat"><div class="n">100%</div><div class="r">roda local</div></div>
         <div class="stat"><div class="n">0</div><div class="r">dependências obrigatórias</div></div>
-        <div class="stat"><div class="n">31</div><div class="r">testes passando</div></div>
+        <div class="stat"><div class="n">43</div><div class="r">testes passando</div></div>
         <div class="stat"><div class="n">CPF · CNPJ</div><div class="r">dígito verificador real</div></div>
       </div>
     </div>
@@ -73,9 +73,16 @@
               <input type="file" id="campo" accept=".csv,.txt,.tsv,.xlsx" hidden>
             </div>
             <div class="chip" id="info"></div>
+            <div class="escolha-aba" id="escolha-aba">
+              <label class="rotulo" for="aba">aba do arquivo</label>
+              <select id="aba"></select>
+            </div>
             <div class="rodape-acao">
-              <button class="btn fantasma pequeno" id="exemplo" type="button">Usar exemplo</button>
-              <span class="rotulo">detecta encoding e separador</span>
+              <div class="dois-botoes">
+                <button class="btn fantasma pequeno" id="exemplo" type="button">CSV de exemplo</button>
+                <button class="btn fantasma pequeno" id="exemplo-xlsx" type="button">XLSX com 2 abas</button>
+              </div>
+              <span class="rotulo">detecta encoding, separador e abas</span>
             </div>
           </div>
         </div>
@@ -138,6 +145,7 @@
               <tbody></tbody>
             </table>
           </div>
+          <div class="mais-linha"><button class="btn fantasma pequeno" id="mais" type="button" style="display:none">mostrar mais</button></div>
         </div>
       </div>
     </div>
@@ -188,7 +196,9 @@
         <div class="recurso"><div class="ic">cpf · cnpj</div><h3>Dígito verificador</h3><p>Valida o cálculo, não só o tamanho. Aceita com ou sem máscara.</p></div>
         <div class="recurso"><div class="ic">único</div><h3>Duplicidade</h3><p>Compara CPF por dígitos e texto sem acento, apontando as duas linhas.</p></div>
         <div class="recurso"><div class="ic">saída</div><h3>Quatro formatos</h3><p>Terminal, HTML autocontido, JSON e exit code 0/1/2 para rodar em CI.</p></div>
-        <div class="recurso"><div class="ic">zero deps</div><h3>Núcleo puro</h3><p>Stdlib apenas. openpyxl e PyYAML são extras opcionais.</p></div>
+        <div class="recurso"><div class="ic">zero deps</div><h3>Núcleo puro</h3><p>Stdlib apenas, inclusive para ler XLSX. Só o YAML é extra opcional.</p></div>
+        <div class="recurso"><div class="ic">todas as abas</div><h3>Planilha inteira</h3><p>Valida uma aba escolhida ou todas de uma vez, com um relatório por aba.</p></div>
+        <div class="recurso"><div class="ic">entre colunas</div><h3>Regras cruzadas</h3><p>Saída depois da entrada, total igual a base + extra, campo exigido por condição.</p></div>
       </div>
     </div>
   </section>
@@ -219,24 +229,42 @@ planilha-check dados.xlsx --aba Clientes --schema esquema.json
     </div>
   </section>
 
-  <section id="limites">
+  <section id="regras">
     <div class="folha">
       <div class="cabeca-secao">
         <div>
-          <div class="rotulo">05 — limites</div>
-          <h2>O que ele ainda não faz</h2>
+          <div class="rotulo">05 — regras entre colunas</div>
+          <h2>O que uma coluna sozinha não vê</h2>
         </div>
-        <p>Ferramenta boa diz o que não cobre.</p>
+        <p>Três tipos de regra, no JSON do esquema. Funcionam no terminal e no site.</p>
       </div>
-      <div class="duas">
-        <ul class="lista-limpa">
-          <li><b>aba única</b> lê a primeira aba do XLSX; use <code>--aba</code> para escolher outra</li>
-          <li><b>sem cruzamento</b> não valida “saída depois da entrada” entre colunas</li>
-        </ul>
-        <ul class="lista-limpa">
-          <li><b>xlsx no site</b> baixa o openpyxl sob demanda, cerca de 2 segundos</li>
-          <li><b>teto de 2000</b> erros no HTML, para não gerar arquivo de 30 MB</li>
-        </ul>
+      <div class="terminal">
+        <div class="barra-topo"><i></i><i></i><i></i><span>esquema.json</span></div>
+        <pre>"regras": [
+  { <span class="c">"tipo"</span>: "comparar", "coluna": "saida", "operador": ">=",
+    "referencia": "entrada" },
+  { <span class="c">"tipo"</span>: "exigir_se", "coluna": "motivo",
+    "quando": { "coluna": "status", "valor": "fechado" } },
+  { <span class="c">"tipo"</span>: "soma", "colunas": ["base", "extra"],
+    "operador": "==", "referencia": "total" }
+]</pre>
+      </div>
+      <div class="passos" style="margin-top:26px">
+        <div class="passo">
+          <div class="num">comparar</div>
+          <h3>Ordem entre datas e números</h3>
+          <p>Aceita &gt;, &gt;=, &lt;, &lt;=, == e !=. Se as duas células estiverem vazias, a regra não reclama.</p>
+        </div>
+        <div class="passo">
+          <div class="num">exigir_se</div>
+          <h3>Obrigatório por condição</h3>
+          <p>Quando o status é "fechado", o motivo passa a ser obrigatório. Sem isso, linha em branco passa batido.</p>
+        </div>
+        <div class="passo">
+          <div class="num">soma</div>
+          <h3>Conferência de total</h3>
+          <p>Soma as colunas e compara com a referência, então pega total que não fecha por um centavo.</p>
+        </div>
       </div>
     </div>
   </section>
@@ -254,6 +282,6 @@ planilha-check dados.xlsx --aba Clientes --schema esquema.json
 </footer>
 
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

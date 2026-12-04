@@ -306,3 +306,11 @@ footer a:hover{color:var(--verde);border-color:var(--verde)}
   .ferramentas{gap:8px}
   .ferramentas .btn{font-size:12.5px;padding:9px 10px}
 }
+
+/* ---------- seletor de aba e paginacao do resultado ---------- */
+.escolha-aba{display:none;margin-top:12px;gap:10px;align-items:center}
+.escolha-aba.on{display:flex}
+.escolha-aba select{border:1px solid var(--linha);border-radius:8px;padding:8px 10px;
+  font:13px var(--sans);background:var(--papel);color:var(--tinta);flex:1}
+.dois-botoes{display:flex;gap:8px;flex-wrap:wrap}
+.mais-linha{display:flex;justify-content:center;padding:12px}

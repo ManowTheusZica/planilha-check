@@ -21,9 +21,8 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-xlsx = ["openpyxl>=3.0"]
 yaml = ["PyYAML>=6.0"]
-dev = ["pytest>=7.0", "openpyxl>=3.0", "PyYAML>=6.0"]
+dev = ["pytest>=7.0", "PyYAML>=6.0"]
 
 [project.scripts]
 planilha-check = "planilha_check.cli:principal"

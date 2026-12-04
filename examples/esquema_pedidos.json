@@ -1,0 +1,22 @@
+{
+  "nome": "controle de pedidos",
+  "permitir_colunas_extras": true,
+  "colunas": [
+    {"nome": "pedido", "tipo": "texto", "obrigatorio": true, "unico": true},
+    {"nome": "entrada", "tipo": "data", "obrigatorio": true},
+    {"nome": "saida", "tipo": "data", "obrigatorio": true},
+    {"nome": "status", "tipo": "texto", "obrigatorio": true, "opcoes": ["aberto", "fechado"]},
+    {"nome": "motivo", "tipo": "texto"},
+    {"nome": "base", "tipo": "moeda", "minimo": 0},
+    {"nome": "extra", "tipo": "moeda", "minimo": 0},
+    {"nome": "total", "tipo": "moeda", "minimo": 0}
+  ],
+  "regras": [
+    {"tipo": "comparar", "coluna": "saida", "operador": ">=", "referencia": "entrada",
+     "mensagem": "a saida nao pode ser anterior a entrada"},
+    {"tipo": "exigir_se", "coluna": "motivo", "quando": {"coluna": "status", "valor": "fechado"},
+     "mensagem": "pedido fechado precisa de motivo"},
+    {"tipo": "soma", "colunas": ["base", "extra"], "operador": "==", "referencia": "total",
+     "mensagem": "total nao bate com base + extra"}
+  ]
+}

@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 
 from . import valores
-from .esquema import TIPOS
 
 
 _MENSAGEM_TIPO = {
@@ -18,21 +17,25 @@ _MENSAGEM_TIPO = {
 
 
 class Erro(object):
-    """Um problema encontrado em uma celula."""
+    """Um problema encontrado em uma celula (ou entre colunas)."""
 
-    def __init__(self, linha, coluna, valor, mensagem):
+    def __init__(self, linha, coluna, valor, mensagem, regra=None):
         self.linha = linha
         self.coluna = coluna
         self.valor = valor
         self.mensagem = mensagem
+        self.regra = regra
 
     def como_dicionario(self):
-        return {
+        dados = {
             "linha": self.linha,
             "coluna": self.coluna,
             "valor": "" if self.valor is None else str(self.valor),
             "mensagem": self.mensagem,
         }
+        if self.regra:
+            dados["regra"] = self.regra
+        return dados
 
     def __repr__(self):
         return "Erro(linha=%d, coluna=%r, %s)" % (self.linha, self.coluna, self.mensagem)
@@ -152,6 +155,123 @@ def _validar_tipo(coluna, valor):
     return True, ""
 
 
+# ---------------------------------------------------------- regras entre colunas
+
+def _numero(texto):
+    try:
+        return valores.parse_decimal(texto)
+    except ValueError:
+        return None
+
+
+def _comparar(a, b):
+    """Compara duas celulas: numero, depois data, depois texto. None se falhar."""
+    numero_a, numero_b = _numero(a), _numero(b)
+    if numero_a is not None and numero_b is not None:
+        return (numero_a > numero_b) - (numero_a < numero_b)
+    try:
+        data_a, data_b = valores.parse_data(a), valores.parse_data(b)
+        return (data_a > data_b) - (data_a < data_b)
+    except ValueError:
+        pass
+    texto_a = valores.sem_acento(str(a)).strip().lower()
+    texto_b = valores.sem_acento(str(b)).strip().lower()
+    if texto_a == texto_b:
+        return 0
+    return 1 if texto_a > texto_b else -1
+
+
+def _testar_operador(comparacao, operador):
+    """Testa a comparacao (-1, 0, 1) contra o operador do esquema."""
+    if operador == ">":
+        return comparacao > 0
+    if operador == ">=":
+        return comparacao >= 0
+    if operador == "<":
+        return comparacao < 0
+    if operador == "<=":
+        return comparacao <= 0
+    if operador == "==":
+        return comparacao == 0
+    return comparacao != 0
+
+
+def _aplicar_regras(regra, valores_linha, numero):
+    """Devolve uma lista de Erro (vazia quando a regra passa)."""
+    if regra.tipo == "exigir_se":
+        atual = valores.limpar_texto(valores_linha.get(regra.quando_coluna, ""))
+        gatilho = str(regra.quando_valor)
+        if valores.sem_acento(atual).lower() != valores.sem_acento(gatilho).lower():
+            return []
+        if valores.limpar_texto(valores_linha.get(regra.coluna, "")) != "":
+            return []
+        return [Erro(numero, regra.coluna, "",
+                     "campo obrigatório quando '%s' é '%s'" % (regra.quando_coluna, gatilho),
+                     regra=regra.tipo)]
+
+    if regra.tipo == "comparar":
+        esquerda = valores.limpar_texto(valores_linha.get(regra.coluna, ""))
+        direita = valores.limpar_texto(valores_linha.get(regra.referencia, ""))
+        if esquerda == "" or direita == "":
+            return []
+        comparacao = _comparar(esquerda, direita)
+        if _testar_operador(comparacao, regra.operador):
+            return []
+        mensagem = regra.mensagem or (
+            "'%s' deve ser %s '%s'"
+            % (regra.coluna, _nome_operador(regra.operador), regra.referencia)
+        )
+        return [Erro(numero, regra.coluna, esquerda, mensagem, regra=regra.tipo)]
+
+    if regra.tipo == "soma":
+        total = 0.0
+        for nome in regra.colunas:
+            bruto = valores.limpar_texto(valores_linha.get(nome, ""))
+            if bruto == "":
+                return []
+            numero_campo = _numero(bruto)
+            if numero_campo is None:
+                return [Erro(numero, nome, bruto,
+                             "não é um número, então a soma não pode ser conferida",
+                             regra="soma")]
+            total += numero_campo
+        referencia = valores.limpar_texto(valores_linha.get(regra.referencia, ""))
+        if referencia == "":
+            return []
+        esperado = _numero(referencia)
+        if esperado is None:
+            return [Erro(numero, regra.referencia, referencia,
+                         "não é um número, então a soma não pode ser conferida",
+                         regra="soma")]
+        comparacao = (total > esperado) - (total < esperado)
+        if _testar_operador(comparacao, regra.operador):
+            return []
+        mensagem = regra.mensagem or (
+            "a soma de %s (%s) deve ser %s '%s' (%s)"
+            % (", ".join(regra.colunas), _formatar_numero(total),
+               _nome_operador(regra.operador), regra.referencia, referencia)
+        )
+        return [Erro(numero, regra.referencia, referencia, mensagem, regra="soma")]
+
+    return []
+
+
+def _nome_operador(operador):
+    return {
+        ">": "maior que",
+        ">=": "maior ou igual a",
+        "<": "menor que",
+        "<=": "menor ou igual a",
+        "==": "igual a",
+        "!=": "diferente de",
+    }.get(operador, operador)
+
+
+def _formatar_numero(numero):
+    texto = ("%.2f" % numero).rstrip("0").rstrip(".")
+    return texto.replace(".", ",")
+
+
 def validar(tabela, esquema):
     """Valida a tabela inteira contra o esquema e devolve um Resultado."""
     erros = []
@@ -159,8 +279,6 @@ def validar(tabela, esquema):
 
     faltando = [nome for nome in esquema.nomes if nome not in tabela.cabecalho]
     extras = [nome for nome in tabela.cabecalho if nome not in por_nome]
-    if not esquema.permitir_extras:
-        extras = extras  # continuam listadas como aviso
 
     indice = {}
     for nome in esquema.nomes:
@@ -169,11 +287,14 @@ def validar(tabela, esquema):
 
     vistos = {}
     for numero, linha in enumerate(tabela.linhas, start=2):
+        valores_linha = {}
+        for nome, posicao in indice.items():
+            valores_linha[nome] = linha[posicao] if posicao < len(linha) else ""
+
         for nome, coluna in por_nome.items():
             if nome not in indice:
                 continue
-            posicao = indice[nome]
-            bruto = linha[posicao] if posicao < len(linha) else ""
+            bruto = valores_linha[nome]
             texto = valores.limpar_texto(bruto)
 
             if texto == "":
@@ -195,5 +316,8 @@ def validar(tabela, esquema):
                     ))
                 else:
                     vistos[chave] = numero
+
+        for regra in esquema.regras:
+            erros.extend(_aplicar_regras(regra, valores_linha, numero))
 
     return Resultado(esquema, tabela, erros, faltando, extras)

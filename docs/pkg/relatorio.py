@@ -1,179 +1,201 @@
-"""Relatorio em HTML e resumo em texto para o terminal."""
+"""Relatorio em texto e HTML (autocontido, sem dependencia externa)."""
 
 from __future__ import annotations
 
 import datetime
 import html
-import os
-
-CORES = {"ok": "#0f7b3f", "erro": "#b42318", "aviso": "#b54708", "texto": "#1d2433"}
 
 
 def _escapar(valor):
-    return html.escape("" if valor is None else str(valor))
+    return html.escape("" if valor is None else str(valor), quote=True)
 
 
 def resumo_texto(resultado, limite=10):
-    """Resumo curto para o terminal, com as primeiras ocorrencias."""
+    """Resumo curto para o terminal."""
     linhas = []
-    status = "APROVADO" if resultado.aprovado else "REPROVADO"
-    linhas.append("%s — %d linha(s), %d erro(s) em %d linha(s) (%.1f%% ok)"
-                  % (status, resultado.total_linhas, resultado.total_erros,
-                     resultado.linhas_com_erro, resultado.taxa_ok))
     if resultado.colunas_faltando:
-        linhas.append("Colunas faltando no arquivo: %s" % ", ".join(resultado.colunas_faltando))
-    if resultado.colunas_extras:
-        linhas.append("Colunas extras (ignoradas): %s" % ", ".join(resultado.colunas_extras))
-    if resultado.erros:
-        linhas.append("")
-        for erro in resultado.erros[:limite]:
-            linhas.append("  linha %d, coluna %s: %s  [%s]"
-                          % (erro.linha, erro.coluna, erro.mensagem, erro.valor))
-        restantes = len(resultado.erros) - limite
-        if restantes > 0:
-            linhas.append("  ... e mais %d erro(s)" % restantes)
+        linhas.append("colunas que faltam no arquivo: %s" % ", ".join(resultado.colunas_faltando))
+    if resultado.total_erros == 0 and not resultado.colunas_faltando:
+        linhas.append("APROVADO — %d linha(s), nenhum problema encontrado." % resultado.total_linhas)
+        return "\n".join(linhas)
+
+    linhas.append(
+        "REPROVADO — %d linha(s), %d erro(s) em %d linha(s) (%.1f%% ok)"
+        % (resultado.total_linhas, resultado.total_erros,
+           resultado.linhas_com_erro, resultado.taxa_ok)
+    )
+    for erro in resultado.erros[:limite]:
+        linhas.append(
+            "  linha %d, coluna %s: %s%s"
+            % (erro.linha, erro.coluna, erro.mensagem,
+               " (valor: %r)" % erro.valor if str(erro.valor).strip() else "")
+        )
+    if resultado.total_erros > limite:
+        linhas.append("  ... e mais %d erro(s)" % (resultado.total_erros - limite))
     return "\n".join(linhas)
 
 
-def gerar_html(resultado, caminho, titulo=None):
-    """Escreve um relatorio HTML autocontido e devolve o caminho."""
-    nome = titulo or ("Validacao de %s" % (resultado.tabela.aba or "arquivo"))
-    total = resultado.total_linhas or 1
-    percentual_erro = 100.0 * resultado.linhas_com_erro / total
-    por_coluna = resultado.erros_por_coluna()
-    maior = max([n for _, n in por_coluna], default=1) or 1
+def _cartoes(resultado):
+    itens = [
+        ("linhas", resultado.total_linhas),
+        ("linhas ok", resultado.linhas_ok),
+        ("com erro", resultado.linhas_com_erro),
+        ("erros", resultado.total_erros),
+        ("taxa ok", "%.1f%%" % resultado.taxa_ok),
+    ]
+    return "".join(
+        '<div class="cartao"><div class="rotulo">%s</div><div class="valor">%s</div></div>'
+        % (_escapar(rotulo), _escapar(valor))
+        for rotulo, valor in itens
+    )
 
-    barras = []
+
+def _barras(resultado):
+    por_coluna = resultado.erros_por_coluna()
+    if not por_coluna:
+        return ""
+    maior = max(n for _, n in por_coluna) or 1
+    linhas = []
     for coluna, quantidade in por_coluna:
         largura = 100.0 * quantidade / maior
-        barras.append(
-            '<div class="barra"><span class="rotulo">%s</span>'
-            '<span class="trilho"><span class="preenchido" style="width:%.1f%%"></span></span>'
-            '<span class="numero">%d</span></div>'
+        linhas.append(
+            '<div class="barra"><span class="nome">%s</span>'
+            '<span class="trilho"><span class="cheio" style="width:%.1f%%"></span></span>'
+            '<span class="num">%d</span></div>'
             % (_escapar(coluna), largura, quantidade)
         )
+    return '<div class="barras">%s</div>' % "".join(linhas)
 
-    linhas_tabela = []
-    for erro in resultado.erros[:2000]:
-        linhas_tabela.append(
-            "<tr><td class='num'>%d</td><td class='mono'>%s</td>"
-            "<td class='mono'>%s</td><td>%s</td></tr>"
-            % (erro.linha, _escapar(erro.coluna), _escapar(erro.valor), _escapar(erro.mensagem))
-        )
-    if not linhas_tabela:
-        linhas_tabela.append(
-            "<tr><td colspan='4' class='vazio'>Nenhum erro encontrado. "
-            "O arquivo atende ao esquema.</td></tr>"
-        )
 
-    faltando = ""
+def _tabela(resultado):
+    if not resultado.erros:
+        return '<p class="vazio">Nenhum problema encontrado.</p>'
+    linhas = []
+    anterior = None
+    for erro in resultado.erros:
+        repetida = " repetida" if erro.linha == anterior else ""
+        anterior = erro.linha
+        valor = str(erro.valor)
+        celula = ('<span class="vazio-cel">(vazio)</span>' if valor == ""
+                  else _escapar(valor))
+        linhas.append(
+            '<tr><td class="n%s">%d</td><td class="m">%s</td><td class="m">%s</td>'
+            '<td>%s</td></tr>'
+            % (repetida, erro.linha, _escapar(erro.coluna), celula, _escapar(erro.mensagem))
+        )
+    return (
+        '<table><thead><tr><th>Linha</th><th>Coluna</th><th>Valor</th>'
+        '<th>Problema</th></tr></thead><tbody>%s</tbody></table>' % "".join(linhas)
+    )
+
+
+ESTILO = """
+  :root{ --papel:#f8f6f0; --tinta:#15171b; --fraco:#6f7480; --linha:#e2ded3;
+         --verde:#11603c; --barro:#a83f22; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--papel);color:var(--tinta);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .folha{max-width:960px;margin:0 auto;padding:40px 24px 60px}
+  h1{font-size:30px;letter-spacing:-.02em;margin:0 0 6px}
+  h2{font-size:19px;letter-spacing:-.01em;margin:34px 0 10px}
+  .sub{color:var(--fraco);font-size:13.5px;margin:0 0 22px}
+  .selo{display:inline-block;font:11px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;
+    text-transform:uppercase;padding:6px 10px;border-radius:999px;margin-bottom:14px}
+  .selo.ok{background:#e7f1ea;color:var(--verde)}
+  .selo.ruim{background:#fbeee9;color:var(--barro)}
+  .cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+    gap:10px;margin:18px 0 24px}
+  .cartao{border:1px solid var(--linha);border-radius:10px;padding:12px 14px;background:#fdfcf8}
+  .cartao .rotulo{font:10px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--fraco)}
+  .cartao .valor{font-size:24px;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+  .barras{margin:0 0 22px}
+  .barra{display:grid;grid-template-columns:150px 1fr 42px;gap:10px;align-items:center;
+    padding:3px 0;font-size:13px}
+  .barra .nome{font:11.5px ui-monospace,Menlo,monospace;color:#3d424b;overflow:hidden;
+    text-overflow:ellipsis}
+  .barra .trilho{height:7px;background:#eceae4;border-radius:4px;overflow:hidden}
+  .barra .cheio{display:block;height:100%;background:var(--barro);border-radius:4px}
+  .barra .num{text-align:right;color:var(--fraco);font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;font-size:13px;background:#fdfcf8;
+    border:1px solid var(--linha);border-radius:10px;overflow:hidden}
+  th{text-align:left;font:9.5px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.13em;
+    text-transform:uppercase;color:var(--fraco);padding:10px 12px;border-bottom:1px solid var(--linha);
+    background:#f8f6f0}
+  td{padding:8px 12px;border-bottom:1px solid #f0ede4;vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  td.n{text-align:right;color:var(--fraco);width:62px;font-variant-numeric:tabular-nums}
+  td.n.repetida{color:#cfc9ba}
+  td.m{font:12px ui-monospace,Menlo,monospace}
+  .vazio-cel{color:var(--fraco);font-style:italic}
+  .vazio{padding:18px;border:1px dashed var(--linha);border-radius:10px;color:var(--fraco)}
+  .falta{background:#fbeee9;border:1px solid #e7c3b6;border-radius:10px;padding:12px 14px;
+    font-size:13.5px;margin-bottom:18px}
+  .aviso{background:#fdf6e7;border:1px solid #ecd9ac;border-radius:10px;padding:12px 14px;
+    font-size:13.5px;margin-bottom:18px}
+  footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--linha);
+    color:var(--fraco);font-size:12px}
+  @media(max-width:560px){.barra{grid-template-columns:104px 1fr 34px}
+    body{font-size:14px}.folha{padding:26px 16px 40px}}
+"""
+
+
+def _secao(resultado, titulo):
+    partes = ['<h2>%s</h2>' % _escapar(titulo)]
+    partes.append('<div class="sub">%s · %d linha(s)</div>' % (
+        _escapar(resultado.tabela.codificacao or "xlsx"), resultado.total_linhas))
     if resultado.colunas_faltando:
-        faltando = ('<p class="alerta"><strong>Colunas faltando:</strong> %s</p>'
-                    % _escapar(", ".join(resultado.colunas_faltando)))
-    extras = ""
-    if resultado.colunas_extras:
-        extras = ('<p class="nota">Colunas extras ignoradas: %s</p>'
-                  % _escapar(", ".join(resultado.colunas_extras)))
+        partes.append('<div class="falta">Colunas que o esquema espera e o arquivo não tem: <b>%s</b></div>'
+                      % _escapar(", ".join(resultado.colunas_faltando)))
+    if resultado.colunas_extras and not resultado.esquema.permitir_extras:
+        partes.append('<div class="aviso">Colunas fora do esquema: <b>%s</b></div>'
+                      % _escapar(", ".join(resultado.colunas_extras)))
+    partes.append('<div class="cartoes">%s</div>' % _cartoes(resultado))
+    partes.append(_barras(resultado))
+    partes.append(_tabela(resultado))
+    return "".join(partes)
 
-    cor_status = CORES["ok"] if resultado.aprovado else CORES["erro"]
-    texto_status = "APROVADO" if resultado.aprovado else "%d ERRO%s" % (
-        resultado.total_erros, "" if resultado.total_erros == 1 else "S"
+
+def gerar_html(resultados, caminho, titulo=None):
+    """Escreve o relatorio HTML e devolve o caminho.
+
+    Aceita um Resultado ou uma lista deles (uma secao por aba/arquivo).
+    """
+    if not isinstance(resultados, (list, tuple)):
+        resultados = [resultados]
+    resultados = list(resultados)
+    if not resultados:
+        raise ValueError("nenhum resultado para relatar")
+
+    total_erros = sum(r.total_erros for r in resultados)
+    aprovado = all(r.aprovado for r in resultados)
+    nome = titulo or resultados[0].esquema.nome or "arquivo"
+
+    partes = [
+        '<div class="selo %s">%s</div>' % ("ok" if aprovado else "ruim",
+                                           "APROVADO" if aprovado else "REPROVADO"),
+        "<h1>%s</h1>" % _escapar(nome),
+        '<p class="sub">%d seção(ões) · %d erro(s) no total · gerado em %s</p>'
+        % (len(resultados), total_erros,
+           datetime.datetime.now().strftime("%d/%m/%Y às %H:%M")),
+    ]
+    for resultado in resultados:
+        rotulo = resultado.tabela.aba or "dados"
+        partes.append(_secao(resultado, rotulo))
+
+    partes.append(
+        "<footer>Gerado por planilha-check · regras: %d coluna(s), %d regra(s) entre colunas</footer>"
+        % (len(resultados[0].esquema.colunas), len(resultados[0].esquema.regras))
     )
 
-    documento = """<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{nome}</title>
-<style>
-  :root {{ --texto:#1d2433; --fraco:#667085; --linha:#e4e7ec; --fundo:#fbfbf9; }}
-  * {{ box-sizing: border-box; }}
-  body {{ margin:0; padding:40px 24px; background:var(--fundo); color:var(--texto);
-         font:15px/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }}
-  .folha {{ max-width: 940px; margin: 0 auto; }}
-  header {{ border-bottom:1px solid var(--linha); padding-bottom:18px; margin-bottom:26px; }}
-  .selo {{ font:600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:.14em;
-          text-transform:uppercase; color:{cor_status}; }}
-  h1 {{ font-size:30px; line-height:1.15; margin:10px 0 6px; letter-spacing:-.02em; }}
-  .meta {{ color:var(--fraco); font-size:13px; }}
-  .cartoes {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:26px 0; }}
-  .cartao {{ border:1px solid var(--linha); border-radius:10px; padding:14px 16px; background:#fff; }}
-  .cartao .rotulo {{ font:600 10px/1 ui-monospace, Menlo, monospace; letter-spacing:.12em;
-                    text-transform:uppercase; color:var(--fraco); }}
-  .cartao .valor {{ font-size:28px; font-weight:650; letter-spacing:-.02em; margin-top:6px; }}
-  .barra {{ display:flex; align-items:center; gap:10px; margin:6px 0; font-size:13px; }}
-  .barra .rotulo {{ width:150px; font-family:ui-monospace, Menlo, monospace; font-size:12px; }}
-  .barra .trilho {{ flex:1; height:6px; background:#eceff3; border-radius:3px; overflow:hidden; }}
-  .barra .preenchido {{ display:block; height:100%; background:{cor_status}; }}
-  .barra .numero {{ width:44px; text-align:right; font-variant-numeric:tabular-nums; color:var(--fraco); }}
-  table {{ width:100%; border-collapse:collapse; margin-top:14px; background:#fff; font-size:13.5px; }}
-  th {{ text-align:left; font:600 10px/1 ui-monospace, Menlo, monospace; letter-spacing:.1em;
-       text-transform:uppercase; color:var(--fraco); padding:10px 12px; border-bottom:1px solid var(--linha); }}
-  td {{ padding:9px 12px; border-bottom:1px solid #f1f2f4; vertical-align:top; }}
-  td.num {{ text-align:right; font-variant-numeric:tabular-nums; color:var(--fraco); width:70px; }}
-  td.mono {{ font-family:ui-monospace, Menlo, monospace; font-size:12.5px; }}
-  .vazio {{ text-align:center; color:var(--fraco); padding:26px; }}
-  .alerta {{ border-left:3px solid #b42318; background:#fef3f2; padding:10px 14px; border-radius:4px; }}
-  .nota {{ color:var(--fraco); font-size:13px; }}
-  footer {{ margin-top:30px; padding-top:14px; border-top:1px solid var(--linha);
-            color:var(--fraco); font-size:12px; }}
-  @media (max-width:560px) {{ .barra .rotulo {{ width:96px; }} h1 {{ font-size:24px; }} }}
-</style>
-</head>
-<body>
-<div class="folha">
-  <header>
-    <div class="selo">{texto_status}</div>
-    <h1>{nome}</h1>
-    <div class="meta">Gerado em {quando} · planilha-check</div>
-  </header>
-
-  <section class="cartoes">
-    <div class="cartao"><div class="rotulo">linhas</div><div class="valor">{total_linhas}</div></div>
-    <div class="cartao"><div class="rotulo">linhas ok</div><div class="valor">{linhas_ok}</div></div>
-    <div class="cartao"><div class="rotulo">linhas com erro</div><div class="valor">{linhas_com_erro}</div></div>
-    <div class="cartao"><div class="rotulo">erros</div><div class="valor">{total_erros}</div></div>
-  </section>
-
-  {faltando}
-  {extras}
-
-  <h2 style="font-size:15px;margin:28px 0 8px">Erros por coluna</h2>
-  {barras}
-
-  <h2 style="font-size:15px;margin:28px 0 4px">Ocorrencias</h2>
-  <table>
-    <thead><tr><th>Linha</th><th>Coluna</th><th>Valor</th><th>Problema</th></tr></thead>
-    <tbody>{linhas_tabela}</tbody>
-  </table>
-
-  <footer>
-    Relatorio gerado por planilha-check. Linhas com mais de um erro aparecem uma vez por erro.
-    {truncado}
-  </footer>
-</div>
-</body>
-</html>
-""".format(
-        nome=_escapar(nome),
-        cor_status=cor_status,
-        texto_status=_escapar(texto_status),
-        quando=datetime.datetime.now().strftime("%d/%m/%Y %H:%M"),
-        total_linhas=resultado.total_linhas,
-        linhas_ok=resultado.linhas_ok,
-        linhas_com_erro=resultado.linhas_com_erro,
-        total_erros=resultado.total_erros,
-        faltando=faltando,
-        extras=extras,
-        barras="".join(barras) or '<p class="nota">Sem erros para agrupar.</p>',
-        linhas_tabela="".join(linhas_tabela),
-        truncado=("Mostrando os primeiros 2000 erros." if resultado.total_erros > 2000 else ""),
+    documento = (
+        "<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\">"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+        "<title>Relatório — %s</title><style>%s</style></head><body>"
+        "<div class=\"folha\">%s</div></body></html>"
+        % (_escapar(nome), ESTILO, "".join(partes))
     )
-
-    pasta = os.path.dirname(os.path.abspath(caminho))
-    if pasta and not os.path.isdir(pasta):
-        os.makedirs(pasta)
     with open(caminho, "w", encoding="utf-8") as arquivo:
         arquivo.write(documento)
     return caminho

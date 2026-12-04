@@ -123,7 +123,7 @@ def test_relatorio_html_gerado(tmp_path):
     conteudo = open(destino, encoding="utf-8").read()
     assert "<!DOCTYPE html>" in conteudo
     assert "CPF inválido" in conteudo
-    assert "linhas com erro" in conteudo.lower()
+    assert "com erro" in conteudo.lower()
 
 
 def test_resumo_texto():

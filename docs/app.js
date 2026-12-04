@@ -14,17 +14,21 @@ const MODELO = {
     { nome: "uf", tipo: "uf", obrigatorio: true },
     { nome: "email", tipo: "email", obrigatorio: true },
     { nome: "status", tipo: "texto", obrigatorio: true, opcoes: ["ativo", "inativo"] }
+  ],
+  regras: [
+    { tipo: "exigir_se", coluna: "email", quando: { coluna: "status", valor: "ativo" } }
   ]
 };
 
 const PACOTE = ["__init__.py", "valores.py", "esquema.py", "leitores.py", "validacao.py", "relatorio.py"];
+const PAGINA = 300;
 
 let pyodide = null;
 let arquivo = null;
 let ultimoResultado = null;
 let ultimoHtml = null;
-let xlsxPronto = false;
 let colunasForm = MODELO.colunas.map(function (c) { return Object.assign({}, c); });
+let visiveis = PAGINA;
 
 function $(id) { return document.getElementById(id); }
 
@@ -125,7 +129,12 @@ function esquemaAtual() {
     if (c.minimo !== undefined) saida.minimo = c.minimo;
     return saida;
   });
-  return { nome: MODELO.nome, permitir_colunas_extras: true, colunas: colunas };
+  return {
+    nome: MODELO.nome,
+    permitir_colunas_extras: true,
+    colunas: colunas,
+    regras: MODELO.regras
+  };
 }
 
 function sincronizarJson() {
@@ -176,23 +185,23 @@ async function iniciar() {
       "import json",
       "from planilha_check import leitores, esquema as _esquema, validacao, relatorio",
       "",
-      "def _validar(caminho, texto_esquema):",
-      "    with open('/tmp/esquema.json', 'w', encoding='utf-8') as f:",
-      "        f.write(texto_esquema)",
-      "    carregado = _esquema.carregar('/tmp/esquema.json')",
-      "    tabela = leitores.ler(caminho)",
+      "def _abas(caminho):",
+      "    return json.dumps(leitores.listar_abas(caminho), ensure_ascii=False)",
+      "",
+      "def _validar(caminho, texto_esquema, aba=None):",
+      "    carregado = _esquema.de_texto(texto_esquema)",
+      "    tabela = leitores.ler(caminho, aba=aba)",
       "    resultado = validacao.validar(tabela, carregado)",
       "    dados = resultado.como_dicionario()",
       "    dados['encoding'] = tabela.codificacao or ('aba ' + str(tabela.aba) if tabela.aba else 'desconhecido')",
       "    dados['separador'] = tabela.separador or ''",
+      "    dados['aba'] = tabela.aba or ''",
       "    dados['colunas_arquivo'] = list(tabela.cabecalho)",
       "    return json.dumps(dados, ensure_ascii=False)",
       "",
-      "def _html(caminho, texto_esquema):",
-      "    with open('/tmp/esquema.json', 'w', encoding='utf-8') as f:",
-      "        f.write(texto_esquema)",
-      "    carregado = _esquema.carregar('/tmp/esquema.json')",
-      "    tabela = leitores.ler(caminho)",
+      "def _html(caminho, texto_esquema, aba=None):",
+      "    carregado = _esquema.de_texto(texto_esquema)",
+      "    tabela = leitores.ler(caminho, aba=aba)",
       "    resultado = validacao.validar(tabela, carregado)",
       "    relatorio.gerar_html(resultado, '/tmp/relatorio.html')",
       "    with open('/tmp/relatorio.html', 'r', encoding='utf-8') as f:",
@@ -209,6 +218,11 @@ async function iniciar() {
 }
 
 /* ---------------- arquivo ---------------- */
+function caminhoDoArquivo() {
+  var extensao = arquivo.nome.toLowerCase().split(".").pop();
+  return "/tmp/dados." + (extensao === "xlsx" || extensao === "xlsm" ? "xlsx" : "csv");
+}
+
 function usarArquivo(nome, bytes) {
   arquivo = { nome: nome, bytes: bytes };
   var kb = (bytes.length / 1024).toFixed(1);
@@ -219,6 +233,30 @@ function usarArquivo(nome, bytes) {
     '<span class="etiqueta"><b>' + kb + "</b> KB</span>";
   $("rodar").disabled = !pyodide;
   $("resultado").classList.remove("on");
+  prepararAbas(nome, bytes);
+}
+
+function prepararAbas(nome, bytes) {
+  var extensao = nome.toLowerCase().split(".").pop();
+  var caixa = $("escolha-aba");
+  if (extensao !== "xlsx" && extensao !== "xlsm") {
+    caixa.classList.remove("on");
+    return;
+  }
+  if (!pyodide) return;
+  try {
+    pyodide.FS.writeFile(caminhoDoArquivo(), bytes);
+    var lista = JSON.parse(pyodide.runPython("_abas(" + JSON.stringify(caminhoDoArquivo()) + ")"));
+    var select = $("aba");
+    select.innerHTML = lista.map(function (nomeAba) {
+      return '<option value="' + escapar(nomeAba) + '">' + escapar(nomeAba) + "</option>";
+    }).join("");
+    caixa.classList.add("on");
+    estado(lista.length + " aba(s) encontradas.");
+  } catch (erro) {
+    caixa.classList.remove("on");
+    estado("não consegui ler as abas: " + erro.message, true);
+  }
 }
 
 function tratarSolta(elemento) {
@@ -238,15 +276,6 @@ function tratarSolta(elemento) {
   });
 }
 
-async function garantirXlsx() {
-  if (xlsxPronto) return;
-  estado("instalando suporte a XLSX (openpyxl)…");
-  await pyodide.loadPackage("micropip");
-  var micropip = pyodide.pyimport("micropip");
-  await micropip.install("openpyxl");
-  xlsxPronto = true;
-}
-
 /* ---------------- validacao ---------------- */
 async function validar() {
   if (!pyodide || !arquivo) return;
@@ -258,26 +287,25 @@ async function validar() {
     try { JSON.parse(textoEsquema); }
     catch (e) { throw new Error("o esquema não é um JSON válido: " + e.message); }
 
-    var extensao = arquivo.nome.toLowerCase().split(".").pop();
-    var caminho = "/tmp/dados." + (extensao === "xlsx" ? "xlsx" : "csv");
-    if (extensao === "xlsx") await garantirXlsx();
+    var caminho = caminhoDoArquivo();
     pyodide.FS.writeFile(caminho, arquivo.bytes);
 
-    var saida = await pyodide.runPythonAsync(
-      "_validar(" + JSON.stringify(caminho) + ", " + JSON.stringify(textoEsquema) + ")"
-    );
+    var aba = $("escolha-aba").classList.contains("on") ? $("aba").value : null;
+    var argumentos = JSON.stringify(caminho) + ", " + JSON.stringify(textoEsquema) +
+      ", " + (aba ? JSON.stringify(aba) : "None");
+
+    var saida = await pyodide.runPythonAsync("_validar(" + argumentos + ")");
     ultimoResultado = JSON.parse(saida);
-    ultimoHtml = await pyodide.runPythonAsync(
-      "_html(" + JSON.stringify(caminho) + ", " + JSON.stringify(textoEsquema) + ")"
-    );
+    ultimoHtml = await pyodide.runPythonAsync("_html(" + argumentos + ")");
 
     desenhar(ultimoResultado);
     var detectado = ultimoResultado.encoding +
+      (ultimoResultado.aba ? " · aba " + ultimoResultado.aba : "") +
       (ultimoResultado.separador ? " · separador " + JSON.stringify(ultimoResultado.separador) : "");
     $("info").innerHTML = '<span class="etiqueta">arquivo <b>' + escapar(arquivo.nome) +
       "</b></span>" + '<span class="etiqueta"><b>' + (arquivo.bytes.length / 1024).toFixed(1) +
       "</b> KB</span>" + '<span class="etiqueta">' + escapar(detectado) + "</span>";
-    estado("concluído — " + ultimoResultado.total_linhas + " linha(s) lidas.");
+    estado("concluído — " + ultimoResultado.total_linhas + " linha(s) lidas, sem instalar nada.");
   } catch (erro) {
     estado("erro: " + erro.message, true);
     console.error(erro);
@@ -312,7 +340,6 @@ function desenhar(dados) {
     return '<div class="metrica"><div class="r">' + item[0] + '</div><div class="v" data-alvo="' +
       item[1] + '" data-sufixo="' + item[2] + '">' + item[1] + item[2] + "</div></div>";
   }).join("");
-  animarNumeros();
 
   var porColuna = dados.erros_por_coluna || [];
   if (porColuna.length) {
@@ -335,28 +362,8 @@ function desenhar(dados) {
     }).join("");
 
   $("busca").value = "";
+  visiveis = PAGINA;
   desenharTabela();
-}
-
-function animarNumeros() {
-  var alvos = document.querySelectorAll("#metricas .v");
-  Array.prototype.forEach.call(alvos, function (el) {
-    var alvo = parseFloat(el.getAttribute("data-alvo")) || 0;
-    var sufixo = el.getAttribute("data-sufixo") || "";
-    var decimal = String(alvo).indexOf(".") >= 0;
-    var inicio = performance.now();
-    var duracao = 420;
-    function passo(agora) {
-      var t = Math.min(1, (agora - inicio) / duracao);
-      var valor = alvo * (1 - Math.pow(1 - t, 3));
-      el.textContent = (decimal ? valor.toFixed(1) : Math.round(valor)) + sufixo;
-      if (t < 1) requestAnimationFrame(passo);
-    }
-    requestAnimationFrame(passo);
-    setTimeout(function () {
-      el.textContent = (decimal ? alvo.toFixed(1) : alvo) + sufixo;
-    }, duracao + 90);
-  });
 }
 
 function desenharTabela() {
@@ -366,7 +373,8 @@ function desenharTabela() {
   var erros = (ultimoResultado.erros || []).filter(function (e) {
     if (coluna && e.coluna !== coluna) return false;
     if (!termo) return true;
-    return (e.coluna + " " + e.valor + " " + e.mensagem).toLowerCase().indexOf(termo) >= 0;
+    return (e.coluna + " " + e.valor + " " + e.mensagem + " " + (e.regra || ""))
+      .toLowerCase().indexOf(termo) >= 0;
   });
 
   var corpo = $("tabela").querySelector("tbody");
@@ -374,11 +382,12 @@ function desenharTabela() {
     corpo.innerHTML = '<tr><td colspan="4" class="sem-erros">' +
       (ultimoResultado.total_erros ? "Nenhum erro corresponde ao filtro." :
         "Nenhum erro. O arquivo atende ao esquema.") + "</td></tr>";
+    $("mais").style.display = "none";
     return;
   }
 
   var linhaAnterior = null;
-  corpo.innerHTML = erros.slice(0, 500).map(function (e) {
+  corpo.innerHTML = erros.slice(0, visiveis).map(function (e) {
     var valor = e.valor === ""
       ? '<span class="vazio-cel">(vazio)</span>'
       : escapar(e.valor);
@@ -388,10 +397,16 @@ function desenharTabela() {
     linhaAnterior = e.linha;
     return "<tr>" + celulaLinha + "<td class='m'>" + escapar(e.coluna) +
       "</td><td class='m v'>" + valor + "</td><td>" + escapar(e.mensagem) + "</td></tr>";
-  }).join("") + (erros.length > 500
-    ? '<tr><td colspan="4" class="sem-erros">Mostrando 500 de ' + erros.length +
-      " erros filtrados. Baixe o HTML para a lista completa.</td></tr>"
-    : "");
+  }).join("");
+
+  var botao = $("mais");
+  if (erros.length > visiveis) {
+    botao.style.display = "inline-flex";
+    botao.textContent = "mostrar mais " + Math.min(PAGINA, erros.length - visiveis) +
+      " de " + erros.length;
+  } else {
+    botao.style.display = "none";
+  }
 }
 
 /* ---------------- utilidades ---------------- */
@@ -446,6 +461,12 @@ document.addEventListener("DOMContentLoaded", function () {
     usarArquivo("clientes.csv", new TextEncoder().encode(texto));
   });
 
+  $("exemplo-xlsx").addEventListener("click", async function () {
+    var resposta = await fetch("exemplos/dados.xlsx", { cache: "no-cache" });
+    var bytes = new Uint8Array(await resposta.arrayBuffer());
+    usarArquivo("dados.xlsx", bytes);
+  });
+
   $("add-col").addEventListener("click", function () {
     colunasForm.push({ nome: "nova_coluna", tipo: "texto" });
     desenharFormulario();
@@ -460,12 +481,14 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   $("rodar").addEventListener("click", validar);
+  $("aba").addEventListener("change", function () { if (ultimoResultado) validar(); });
+  $("busca").addEventListener("input", function () { visiveis = PAGINA; desenharTabela(); });
+  $("filtro-coluna").addEventListener("change", function () { visiveis = PAGINA; desenharTabela(); });
+  $("mais").addEventListener("click", function () { visiveis += PAGINA; desenharTabela(); });
 
   document.addEventListener("keydown", function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); validar(); }
   });
-  $("busca").addEventListener("input", desenharTabela);
-  $("filtro-coluna").addEventListener("change", desenharTabela);
 
   $("baixarhtml").addEventListener("click", function () {
     if (ultimoHtml) baixar("relatorio.html", ultimoHtml, "text/html;charset=utf-8");
