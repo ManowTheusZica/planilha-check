@@ -36,6 +36,8 @@
 </style>
 </head>
 <body>
+<div class="progresso" id="progresso"></div>
+<button class="ao-topo" id="ao-topo" type="button" aria-label="Voltar ao topo">↑</button>
 <header class="topo">
   <div class="folha">
     <a class="marca" href="index.html"><span class="ponto"></span>planilha<span>-check</span></a>
@@ -179,6 +181,17 @@
   var tema = salvo || (prefere ? "escuro" : "claro");
   raiz.setAttribute("data-tema", tema);
   botao.textContent = tema === "escuro" ? "☀" : "◐";
+  var barra = document.getElementById("progresso");
+  var aoTopo = document.getElementById("ao-topo");
+  window.addEventListener("scroll", function () {
+    var raiz = document.documentElement;
+    var total = raiz.scrollHeight - raiz.clientHeight;
+    barra.style.width = (total > 0 ? (raiz.scrollTop / total) * 100 : 0) + "%";
+    aoTopo.classList.toggle("on", raiz.scrollTop > 700);
+    document.querySelector(".topo").classList.toggle("encolhido", raiz.scrollTop > 12);
+  }, { passive: true });
+  aoTopo.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+
   botao.addEventListener("click", function () {
     tema = raiz.getAttribute("data-tema") === "escuro" ? "claro" : "escuro";
     raiz.setAttribute("data-tema", tema);
