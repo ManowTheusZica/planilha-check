@@ -118,6 +118,9 @@ section{padding:74px 0;border-top:1px solid var(--linha)}
 
 /* ---------- demo ---------- */
 .painel{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+#colunas{max-height:330px;overflow:auto;padding-right:4px;margin-right:-4px}
+#colunas::-webkit-scrollbar{width:8px}
+#colunas::-webkit-scrollbar-thumb{background:var(--linha-forte);border-radius:4px}
 @media(max-width:960px){.painel{grid-template-columns:1fr}}
 .bloco{border:1px solid var(--linha);border-radius:var(--raio);background:var(--papel-2);
   box-shadow:var(--sombra);overflow:hidden}
@@ -153,7 +156,7 @@ section{padding:74px 0;border-top:1px solid var(--linha)}
 .linha-col select{cursor:pointer}
 .chk{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--fraco);white-space:nowrap;cursor:pointer}
 .chk input{accent-color:var(--verde);cursor:pointer}
-.apagar{border:1px solid var(--linha);background:transparent;color:var(--fraco);border-radius:7px;
+.apagar{margin-left:6px;border:1px solid var(--linha);background:transparent;color:var(--fraco);border-radius:7px;
   width:30px;height:30px;cursor:pointer;font-size:14px;line-height:1}
 .apagar:hover{color:var(--barro);border-color:var(--barro)}
 .rodape-form{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
@@ -211,6 +214,7 @@ textarea:focus-visible{outline:2px solid var(--verde);outline-offset:1px;border-
 .ferramentas input[type="search"],.ferramentas select{border:1px solid var(--linha);border-radius:8px;
   padding:9px 12px;font:13px var(--sans);background:var(--papel-2);color:var(--tinta)}
 .ferramentas input[type="search"]{flex:1;min-width:180px}
+@media(max-width:640px){.rodape-acao{flex-direction:column;align-items:stretch}.rodape-acao .btn{width:100%}.ferramentas .btn{flex:1}}
 .ferramentas input::placeholder{color:var(--fraco)}
 
 .tabela-envolucro{border:1px solid var(--linha);border-radius:12px;overflow:hidden;background:var(--papel-2)}
@@ -222,7 +226,9 @@ thead th{position:sticky;top:0;z-index:2;background:var(--papel);text-align:left
 tbody td{padding:10px 14px;border-bottom:1px solid var(--linha);vertical-align:top}
 tbody tr:last-child td{border-bottom:0}
 tbody tr:hover{background:color-mix(in srgb, var(--verde-claro) 55%, transparent)}
-td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--fraco);width:64px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--fraco);width:64px;font-weight:500}
+td.n.repetida{color:var(--linha-forte);font-weight:400}
+tbody tr:hover td.n.repetida{color:var(--fraco)}
 td.m{font-family:var(--mono);font-size:12px;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
 td.v{color:var(--tinta-2)}
 .vazio-cel{color:var(--fraco);font-style:italic}

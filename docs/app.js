@@ -217,7 +217,6 @@ function usarArquivo(nome, bytes) {
   $("info").innerHTML =
     '<span class="etiqueta">arquivo <b>' + escapar(nome) + "</b></span>" +
     '<span class="etiqueta"><b>' + kb + "</b> KB</span>";
-  $("formato-detectado").textContent = "";
   $("rodar").disabled = !pyodide;
   $("resultado").classList.remove("on");
 }
@@ -275,8 +274,9 @@ async function validar() {
     desenhar(ultimoResultado);
     var detectado = ultimoResultado.encoding +
       (ultimoResultado.separador ? " · separador " + JSON.stringify(ultimoResultado.separador) : "");
-    $("formato-detectado").textContent = detectado;
-    $("info").innerHTML += '<span class="etiqueta">' + escapar(detectado) + "</span>";
+    $("info").innerHTML = '<span class="etiqueta">arquivo <b>' + escapar(arquivo.nome) +
+      "</b></span>" + '<span class="etiqueta"><b>' + (arquivo.bytes.length / 1024).toFixed(1) +
+      "</b> KB</span>" + '<span class="etiqueta">' + escapar(detectado) + "</span>";
     estado("concluído — " + ultimoResultado.total_linhas + " linha(s) lidas.");
   } catch (erro) {
     estado("erro: " + erro.message, true);
@@ -377,11 +377,16 @@ function desenharTabela() {
     return;
   }
 
+  var linhaAnterior = null;
   corpo.innerHTML = erros.slice(0, 500).map(function (e) {
     var valor = e.valor === ""
       ? '<span class="vazio-cel">(vazio)</span>'
       : escapar(e.valor);
-    return "<tr><td class='n'>" + e.linha + "</td><td class='m'>" + escapar(e.coluna) +
+    var celulaLinha = e.linha === linhaAnterior
+      ? '<td class="n repetida">·</td>'
+      : "<td class='n'>" + e.linha + "</td>";
+    linhaAnterior = e.linha;
+    return "<tr>" + celulaLinha + "<td class='m'>" + escapar(e.coluna) +
       "</td><td class='m v'>" + valor + "</td><td>" + escapar(e.mensagem) + "</td></tr>";
   }).join("") + (erros.length > 500
     ? '<tr><td colspan="4" class="sem-erros">Mostrando 500 de ' + erros.length +
@@ -455,6 +460,10 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   $("rodar").addEventListener("click", validar);
+
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); validar(); }
+  });
   $("busca").addEventListener("input", desenharTabela);
   $("filtro-coluna").addEventListener("change", desenharTabela);
 
