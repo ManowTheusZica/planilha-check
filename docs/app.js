@@ -310,7 +310,7 @@ function desenhar(dados) {
   ];
   $("metricas").innerHTML = cartoes.map(function (item) {
     return '<div class="metrica"><div class="r">' + item[0] + '</div><div class="v" data-alvo="' +
-      item[1] + '" data-sufixo="' + item[2] + '">0</div></div>';
+      item[1] + '" data-sufixo="' + item[2] + '">' + item[1] + item[2] + "</div></div>";
   }).join("");
   animarNumeros();
 
@@ -383,7 +383,7 @@ function desenharTabela() {
       ? '<span class="vazio-cel">(vazio)</span>'
       : escapar(e.valor);
     var celulaLinha = e.linha === linhaAnterior
-      ? '<td class="n repetida">·</td>'
+      ? '<td class="n repetida">' + e.linha + "</td>"
       : "<td class='n'>" + e.linha + "</td>";
     linhaAnterior = e.linha;
     return "<tr>" + celulaLinha + "<td class='m'>" + escapar(e.coluna) +

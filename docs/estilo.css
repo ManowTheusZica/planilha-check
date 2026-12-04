@@ -285,3 +285,24 @@ footer a:hover{color:var(--verde);border-color:var(--verde)}
 @media(prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* ---------- ajustes mobile ---------- */
+@media(max-width:640px){
+  .hero{padding:52px 0 40px}
+  .hero .selo-topo{font-size:9px;letter-spacing:.1em;padding:6px 11px;line-height:1.5}
+  .hero .selo-topo i{flex:0 0 auto}
+  h1{font-size:clamp(33px,9.6vw,46px);max-width:none}
+  .hero p.lead{font-size:16.5px}
+  .hero .acoes-hero .btn{width:100%}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px}
+  .stat .n{font-size:25px}
+  .stat .r{font-size:9px;letter-spacing:.1em}
+  .stats .stat:nth-child(4) .n{font-size:17px;letter-spacing:0}
+  .corpo{padding:14px}
+  .cabeca-secao h2{font-size:29px}
+  section{padding:52px 0}
+  .metricas{grid-template-columns:1fr 1fr}
+  .metrica .v{font-size:27px}
+  .ferramentas{gap:8px}
+  .ferramentas .btn{font-size:12.5px;padding:9px 10px}
+}
