@@ -20,6 +20,26 @@ const MODELO = {
   ]
 };
 
+const MODELO_PEDIDOS = {
+  nome: "controle de pedidos",
+  permitir_colunas_extras: true,
+  colunas: [
+    { nome: "pedido", tipo: "texto", obrigatorio: true, unico: true },
+    { nome: "entrada", tipo: "data", obrigatorio: true },
+    { nome: "saida", tipo: "data", obrigatorio: true },
+    { nome: "status", tipo: "texto", obrigatorio: true, opcoes: ["aberto", "fechado"] },
+    { nome: "motivo", tipo: "texto" },
+    { nome: "base", tipo: "moeda", minimo: 0 },
+    { nome: "extra", tipo: "moeda", minimo: 0 },
+    { nome: "total", tipo: "moeda", minimo: 0 }
+  ],
+  regras: [
+    { tipo: "comparar", coluna: "saida", operador: ">=", referencia: "entrada" },
+    { tipo: "exigir_se", coluna: "motivo", quando: { coluna: "status", valor: "fechado" } },
+    { tipo: "soma", colunas: ["base", "extra"], operador: "==", referencia: "total" }
+  ]
+};
+
 const PACOTE = ["__init__.py", "valores.py", "esquema.py", "leitores.py", "validacao.py", "relatorio.py"];
 const PAGINA = 300;
 
@@ -27,6 +47,7 @@ let pyodide = null;
 let arquivo = null;
 let ultimoResultado = null;
 let ultimoHtml = null;
+let modeloAtual = MODELO;
 let colunasForm = MODELO.colunas.map(function (c) { return Object.assign({}, c); });
 let visiveis = PAGINA;
 
@@ -130,10 +151,10 @@ function esquemaAtual() {
     return saida;
   });
   return {
-    nome: MODELO.nome,
+    nome: modeloAtual.nome,
     permitir_colunas_extras: true,
     colunas: colunas,
-    regras: MODELO.regras
+    regras: modeloAtual.regras
   };
 }
 
@@ -462,9 +483,18 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   $("exemplo-xlsx").addEventListener("click", async function () {
+    modeloAtual = MODELO_PEDIDOS;
+    colunasForm = MODELO_PEDIDOS.colunas.map(function (c) { return Object.assign({}, c); });
+    desenharFormulario();
+    sincronizarJson();
     var resposta = await fetch("exemplos/dados.xlsx", { cache: "no-cache" });
     var bytes = new Uint8Array(await resposta.arrayBuffer());
     usarArquivo("dados.xlsx", bytes);
+    var select = $("aba");
+    if (select.options.length > 1) {
+      select.value = "Pedidos";
+      validar();
+    }
   });
 
   $("add-col").addEventListener("click", function () {
@@ -474,7 +504,7 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   $("modelo").addEventListener("click", function () {
-    colunasForm = MODELO.colunas.map(function (c) { return Object.assign({}, c); });
+    colunasForm = modeloAtual.colunas.map(function (c) { return Object.assign({}, c); });
     desenharFormulario();
     sincronizarJson();
     estado("modelo restaurado.");
